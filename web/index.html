@@ -16,13 +16,14 @@
     <!-- Top Navigation & Live Telemetry Ticker -->
     <header class="app-header">
       <div class="brand-cluster">
+        <span class="uipath-logo-pill">UiPath</span>
         <div class="radar-dot-pulse"></div>
         <div class="brand-titles">
           <div class="brand-row">
             <h1>EVENTRESCUE MAESTRO</h1>
             <span class="threat-badge threat-orange" id="threat-indicator">ALERT LEVEL 2 — CASCADING RISK</span>
           </div>
-          <span class="sub-brand">UiPath Maestro Automate Challenge • Incident Command &amp; Orchestration System</span>
+          <span class="sub-brand">UiPath Community Automate Challenge • Incident Command &amp; Orchestration</span>
         </div>
       </div>
 
@@ -35,7 +36,7 @@
         <div class="tele-divider"></div>
         <div class="tele-item">
           <span class="tele-label">ACTIVE CASE ID</span>
-          <span class="tele-value mono-cyan" id="tele-case-id">CASE-SUMMERFEST-F75C51</span>
+          <span class="tele-value mono-orange" id="tele-case-id">CASE-SUMMERFEST-F75C51</span>
         </div>
         <div class="tele-divider"></div>
         <div class="tele-item">
@@ -167,27 +168,20 @@
               <defs>
                 <!-- River Gradient -->
                 <linearGradient id="riverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#0284c7" stop-opacity="0.3"/>
-                  <stop offset="100%" stop-color="#0369a1" stop-opacity="0.5"/>
+                  <stop offset="0%" stop-color="#1E2A32"/>
+                  <stop offset="100%" stop-color="#24343E"/>
                 </linearGradient>
-                <!-- Pulsing Glow Filters -->
-                <filter id="glowRed" x="-20%" y="-20%" width="140%" height="140%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#f43f5e" flood-opacity="0.6"/>
-                </filter>
-                <filter id="glowGreen" x="-20%" y="-20%" width="140%" height="140%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#10b981" flood-opacity="0.5"/>
-                </filter>
                 <!-- Marker for Relocation Arrow -->
                 <marker id="arrowHead" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-                  <path d="M 0 0 L 8 4 L 0 8 Z" fill="#38bdf8"/>
+                  <path d="M 0 0 L 8 4 L 0 8 Z" fill="#FA4616"/>
                 </marker>
                 <marker id="arrowHeadGreen" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-                  <path d="M 0 0 L 8 4 L 0 8 Z" fill="#10b981"/>
+                  <path d="M 0 0 L 8 4 L 0 8 Z" fill="#10B981"/>
                 </marker>
               </defs>
 
               <!-- Park Terrain Background -->
-              <rect x="0" y="0" width="920" height="460" rx="12" fill="#0d1424" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+              <rect x="0" y="0" width="920" height="460" rx="8" fill="#172125" stroke="#2C3940" stroke-width="1"/>
               
               <!-- Grid Overlay -->
               <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -196,91 +190,91 @@
               <rect x="0" y="0" width="920" height="460" fill="url(#grid)" />
 
               <!-- Riverside River Path -->
-              <path d="M 0,110 C 250,70 420,180 620,130 C 780,90 850,140 920,160 L 920,240 C 850,210 760,160 620,200 C 420,250 250,140 0,180 Z" fill="url(#riverGrad)" />
-              <text x="340" y="155" fill="#38bdf8" font-size="12" font-weight="600" opacity="0.4" letter-spacing="4">RIVERSIDE WATERWAY</text>
+              <path d="M 0,110 C 250,70 420,180 620,130 C 780,90 850,140 920,160 L 920,240 C 850,210 760,160 620,200 C 420,250 250,140 0,180 Z" fill="url(#riverGrad)" stroke="#2A3C47" stroke-width="1" />
+              <text x="340" y="155" fill="#546E7A" font-size="11" font-weight="600" letter-spacing="3">RIVERSIDE WATERWAY</text>
 
               <!-- ZONE 1: Outdoor Amphitheater (Disrupted Stage) -->
               <g class="map-zone-node" id="svg-zone-amphi">
-                <rect x="40" y="240" width="240" height="170" rx="10" class="zone-rect rect-danger" filter="url(#glowRed)"/>
+                <rect x="40" y="240" width="240" height="170" rx="6" class="zone-rect rect-danger"/>
                 <text x="55" y="268" class="svg-zone-tag">ZONE-AMPHI-01 • OUTDOOR</text>
                 <text x="55" y="292" class="svg-zone-title">Main Amphitheater</text>
                 <text x="55" y="315" class="svg-zone-detail">Capacity: 600 • Current: 450</text>
                 <g class="status-indicator-tag" transform="translate(55, 335)">
-                  <rect width="180" height="26" rx="4" fill="rgba(244, 63, 94, 0.2)" stroke="#f43f5e" stroke-width="1"/>
-                  <text x="10" y="17" fill="#fda4af" font-size="11" font-weight="600">⛈️ Torrential Rain Alert</text>
+                  <rect width="180" height="26" rx="4" fill="rgba(239, 68, 68, 0.15)" stroke="#EF4444" stroke-width="1"/>
+                  <text x="10" y="17" fill="#FCA5A5" font-size="11" font-weight="600">⛈️ Torrential Rain Alert</text>
                 </g>
-                <circle cx="250" cy="265" r="5" fill="#f43f5e" class="pulse-marker"/>
+                <circle cx="250" cy="265" r="4.5" fill="#EF4444" class="pulse-marker"/>
               </g>
 
               <!-- ZONE 2: Food & Vendor Lawn (Flooded Pitch) -->
               <g class="map-zone-node" id="svg-zone-lawn">
-                <rect x="40" y="40" width="240" height="150" rx="10" class="zone-rect rect-danger" filter="url(#glowRed)"/>
+                <rect x="40" y="40" width="240" height="150" rx="6" class="zone-rect rect-danger"/>
                 <text x="55" y="68" class="svg-zone-tag">ZONE-LAWN-01 • OPEN AIR</text>
                 <text x="55" y="92" class="svg-zone-title">Riverside Food Lawn</text>
                 <text x="55" y="115" class="svg-zone-detail">Pitch 03: Sizzle &amp; Spice Food Truck</text>
                 <g class="status-indicator-tag" transform="translate(55, 130)">
-                  <rect width="180" height="26" rx="4" fill="rgba(244, 63, 94, 0.2)" stroke="#f43f5e" stroke-width="1"/>
-                  <text x="10" y="17" fill="#fda4af" font-size="11" font-weight="600">🌊 Pitch Flooded • 32A Submerged</text>
+                  <rect width="180" height="26" rx="4" fill="rgba(239, 68, 68, 0.15)" stroke="#EF4444" stroke-width="1"/>
+                  <text x="10" y="17" fill="#FCA5A5" font-size="11" font-weight="600">🌊 Pitch Flooded • 32A Submerged</text>
                 </g>
               </g>
 
               <!-- ZONE 3: Pavilion Hall A (Primary Indoor Destination) -->
               <g class="map-zone-node" id="svg-zone-hall-a">
-                <rect x="360" y="240" width="260" height="170" rx="10" class="zone-rect rect-success" filter="url(#glowGreen)"/>
+                <rect x="360" y="240" width="260" height="170" rx="6" class="zone-rect rect-success"/>
                 <text x="375" y="268" class="svg-zone-tag">ZONE-HALL-A • PRIMARY INDOOR</text>
                 <text x="375" y="292" class="svg-zone-title">Pavilion Hall A (Auditorium)</text>
                 <text x="375" y="315" class="svg-zone-detail">Capacity: 500 • Full Wheelchair Access</text>
                 <g class="status-indicator-tag" transform="translate(375, 335)">
-                  <rect width="220" height="26" rx="4" fill="rgba(16, 185, 129, 0.2)" stroke="#10b981" stroke-width="1"/>
-                  <text x="10" y="17" fill="#6ee7b7" font-size="11" font-weight="600">✅ Certified Indoor Stage Relocation</text>
+                  <rect width="220" height="26" rx="4" fill="rgba(16, 185, 129, 0.15)" stroke="#10B981" stroke-width="1"/>
+                  <text x="10" y="17" fill="#6EE7B7" font-size="11" font-weight="600">✅ Certified Indoor Stage Relocation</text>
                 </g>
-                <circle cx="590" cy="265" r="5" fill="#10b981" class="pulse-marker"/>
+                <circle cx="590" cy="265" r="4.5" fill="#10B981" class="pulse-marker"/>
               </g>
 
               <!-- ZONE 4: Community Center Hall B (Food Relocation Annex) -->
               <g class="map-zone-node" id="svg-zone-hall-b">
-                <rect x="360" y="40" width="260" height="150" rx="10" class="zone-rect rect-success" filter="url(#glowGreen)"/>
+                <rect x="360" y="40" width="260" height="150" rx="6" class="zone-rect rect-success"/>
                 <text x="375" y="68" class="svg-zone-tag">ZONE-HALL-B • COVERED ANNEX</text>
                 <text x="375" y="92" class="svg-zone-title">Community Annex Hall B</text>
                 <text x="375" y="115" class="svg-zone-detail">Capacity: 200 • 32A Power Available</text>
                 <g class="status-indicator-tag" transform="translate(375, 130)">
-                  <rect width="210" height="26" rx="4" fill="rgba(16, 185, 129, 0.2)" stroke="#10b981" stroke-width="1"/>
-                  <text x="10" y="17" fill="#6ee7b7" font-size="11" font-weight="600">⚡ Food Truck Pitch Reassigned</text>
+                  <rect width="210" height="26" rx="4" fill="rgba(16, 185, 129, 0.15)" stroke="#10B981" stroke-width="1"/>
+                  <text x="10" y="17" fill="#6EE7B7" font-size="11" font-weight="600">⚡ Food Truck Pitch Reassigned</text>
                 </g>
               </g>
 
               <!-- ZONE 5: East Gate Concourse (Ticketing Scanner Outage) -->
               <g class="map-zone-node" id="svg-zone-east">
-                <rect x="670" y="40" width="220" height="150" rx="10" class="zone-rect rect-warning"/>
+                <rect x="670" y="40" width="220" height="150" rx="6" class="zone-rect rect-warning"/>
                 <text x="685" y="68" class="svg-zone-tag">ZONE-EAST • ENTRY GATE</text>
                 <text x="685" y="92" class="svg-zone-title">East Gate Concourse</text>
                 <text x="685" y="115" class="svg-zone-detail">Queue: 85 • 8 Scanners Flapping</text>
                 <g class="status-indicator-tag" transform="translate(685, 130)">
-                  <rect width="180" height="26" rx="4" fill="rgba(245, 158, 11, 0.2)" stroke="#f59e0b" stroke-width="1"/>
-                  <text x="10" y="17" fill="#fcd34d" font-size="11" font-weight="600">📶 Offline Mode Synced</text>
+                  <rect width="180" height="26" rx="4" fill="rgba(245, 158, 11, 0.15)" stroke="#F59E0B" stroke-width="1"/>
+                  <text x="10" y="17" fill="#FCD34D" font-size="11" font-weight="600">📶 Offline Mode Synced</text>
                 </g>
               </g>
 
               <!-- ZONE 6: Mezzanine Lounge C (Accessibility Barrier Zone) -->
               <g class="map-zone-node" id="svg-zone-mezzanine">
-                <rect x="670" y="240" width="220" height="170" rx="10" class="zone-rect rect-disabled"/>
+                <rect x="670" y="240" width="220" height="170" rx="6" class="zone-rect rect-disabled"/>
                 <text x="685" y="268" class="svg-zone-tag">ZONE-MEZZANINE-C • BLOCKED</text>
                 <text x="685" y="292" class="svg-zone-title">Upper Mezzanine C</text>
                 <text x="685" y="315" class="svg-zone-detail">Spiral Staircase Only • Cap: 180</text>
                 <g class="status-indicator-tag" transform="translate(685, 335)">
-                  <rect width="190" height="26" rx="4" fill="rgba(148, 163, 184, 0.15)" stroke="#64748b" stroke-width="1"/>
-                  <text x="10" y="17" fill="#94a3b8" font-size="11" font-weight="600">🚫 Wheelchair Inaccessible</text>
+                  <rect width="190" height="26" rx="4" fill="rgba(148, 163, 184, 0.1)" stroke="#546E7A" stroke-width="1"/>
+                  <text x="10" y="17" fill="#8B9EA8" font-size="11" font-weight="600">🚫 Wheelchair Inaccessible</text>
                 </g>
               </g>
 
               <!-- Animated Relocation Vectors -->
               <!-- Arrow 1: Amphitheater to Hall A -->
-              <path id="path-move-concert" d="M 280,325 C 310,325 330,325 355,325" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="6,4" marker-end="url(#arrowHead)" class="animated-dash"/>
-              <text x="290" y="315" fill="#38bdf8" font-size="10" font-weight="700">MOVE CONCERT</text>
+              <path id="path-move-concert" d="M 280,325 C 310,325 330,325 355,325" fill="none" stroke="#FA4616" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arrowHead)" class="animated-dash"/>
+              <text x="290" y="315" fill="#FA4616" font-size="10" font-weight="700">MOVE CONCERT</text>
 
               <!-- Arrow 2: Lawn to Hall B -->
-              <path id="path-move-vendor" d="M 280,115 C 310,115 330,115 355,115" fill="none" stroke="#10b981" stroke-width="3" stroke-dasharray="6,4" marker-end="url(#arrowHeadGreen)" class="animated-dash"/>
-              <text x="290" y="105" fill="#10b981" font-size="10" font-weight="700">RELOCATE VENDOR</text>
+              <path id="path-move-vendor" d="M 280,115 C 310,115 330,115 355,115" fill="none" stroke="#10B981" stroke-width="2.5" stroke-dasharray="5,4" marker-end="url(#arrowHeadGreen)" class="animated-dash"/>
+              <text x="290" y="105" fill="#10B981" font-size="10" font-weight="700">RELOCATE VENDOR</text>
 
             </svg>
           </div>
@@ -290,10 +284,10 @@
         <div class="panel-card dag-pipeline-card">
           <div class="panel-title-bar">
             <div class="title-with-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-              <h2>Recovery Action Pipeline (DAG Execution)</h2>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FA4616" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+              <h2>Recovery Action Pipeline (UiPath DAG Workflow)</h2>
             </div>
-            <span class="micro-badge badge-cyan" id="dag-summary-tag">5 Actions • Strict Pre-requisite Order</span>
+            <span class="micro-badge badge-orange" id="dag-summary-tag">5 Actions • Strict Pre-requisite Order</span>
           </div>
 
           <div class="dag-nodes-grid" id="dag-nodes-container">

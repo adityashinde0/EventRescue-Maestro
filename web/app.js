@@ -519,11 +519,6 @@ function updateMapNodes(mapData) {
     const rect = g.querySelector(".zone-rect");
     if (rect) {
       rect.className.baseVal = `zone-rect ${info.rect || 'rect-nominal'}`;
-      if (info.pulse) {
-        rect.setAttribute("filter", info.rect === "rect-danger" ? "url(#glowRed)" : "url(#glowGreen)");
-      } else {
-        rect.removeAttribute("filter");
-      }
     }
 
     const detailText = g.querySelector(".svg-zone-detail");
@@ -849,14 +844,15 @@ function showToast(msg) {
       position: fixed;
       bottom: 24px;
       right: 24px;
-      background: rgba(15, 23, 42, 0.95);
-      color: #38bdf8;
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+      background: #1D272C;
+      color: #FFFFFF;
+      border: 1px solid rgba(250, 70, 22, 0.4);
+      border-left: 4px solid #FA4616;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
       padding: 10px 18px;
-      border-radius: 8px;
+      border-radius: 6px;
       font-family: var(--font-display);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       z-index: 99999;
       pointer-events: none;
