@@ -703,7 +703,9 @@ body.light-saas-theme {
   gap: 1.25rem;
 }
 
-.card-box {
+.card-box,
+.recovery-plan-card,
+.decision-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-card);
   border-radius: 15px;
