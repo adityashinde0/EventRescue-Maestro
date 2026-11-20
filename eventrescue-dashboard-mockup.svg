@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+  <title id="title">EventRescue Festival Command Center dashboard concept</title>
+  <desc id="desc">A polished SaaS incident response dashboard showing a cascading weather disruption, recovery steps, event lead approval, and system status.</desc>
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="10" flood-color="#17304a" flood-opacity=".07"/></filter>
+    <style>
+      .ui{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:#152b40}
+      .muted{fill:#6c7c8c}.tiny{font-size:12px}.small{font-size:14px}.body{font-size:16px}.label{font-size:13px;font-weight:650;letter-spacing:.15px}.title{font-size:28px;font-weight:720;letter-spacing:-.6px}.card{fill:#fff;stroke:#e5ebef;stroke-width:1}
+    </style>
+  </defs>
+  <rect width="1600" height="1000" fill="#f5f8fa"/>
+  <!-- Top navigation -->
+  <rect x="0" y="0" width="1600" height="76" fill="#fff"/>
+  <path d="M0 75.5H1600" stroke="#e6edf1"/>
+  <g transform="translate(34 22)">
+    <circle cx="16" cy="16" r="15" fill="#e9f6f3"/>
+    <path d="M16 5.5 19 13l7.5 3-7.5 3-3 7.5L13 19l-7.5-3 7.5-3z" fill="#168c7e"/>
+    <text class="ui" x="43" y="22" font-size="19" font-weight="720">EventRescue</text>
+  </g>
+  <path d="M283 20v36" stroke="#e7edf1"/>
+  <text class="ui small" x="306" y="37" font-weight="620">Festival Operations</text>
+  <path d="m438 34 5 5 5-5" fill="none" stroke="#6c7c8c" stroke-width="1.7"/>
+  <rect x="1269" y="23" width="132" height="30" rx="15" fill="#edf8f5"/>
+  <circle cx="1287" cy="38" r="4" fill="#1b9b79"/><text class="ui tiny" x="1298" y="42" fill="#287966" font-weight="700">LIVE SIMULATION</text>
+  <circle cx="1451" cy="38" r="17" fill="#d9e8ec"/><text class="ui small" x="1445" y="43" font-weight="700">AM</text>
+  <text class="ui small" x="1478" y="43" font-weight="600">Alex Morgan</text>
+  <path d="m1571 35 4 4 4-4" fill="none" stroke="#6c7c8c" stroke-width="1.6"/>
+  <!-- Sidebar -->
+  <rect x="0" y="76" width="236" height="924" fill="#fff"/>
+  <path d="M235.5 76v924" stroke="#e6edf1"/>
+  <text class="ui tiny muted" x="28" y="120" font-weight="700" letter-spacing="1">WORKSPACE</text>
+  <rect x="16" y="142" width="204" height="47" rx="10" fill="#eaf6f4"/>
+  <rect x="16" y="142" width="3" height="47" rx="1.5" fill="#178d7f"/>
+  <rect x="34" y="157" width="17" height="17" rx="4" fill="none" stroke="#168c7e" stroke-width="1.8"/><path d="M38 162h9M38 166h9M38 170h6" stroke="#168c7e" stroke-width="1.4"/>
+  <text class="ui small" x="64" y="172" font-weight="680" fill="#167d72">Overview</text>
+  <g class="ui small" fill="#526779">
+    <circle cx="42" cy="222" r="8" fill="none" stroke="#748795" stroke-width="1.5"/><path d="M42 218v5l4 2" fill="none" stroke="#748795" stroke-width="1.5"/><text x="64" y="227">Incidents</text>
+    <path d="M35 270h15v14H35zM38 266h9" fill="none" stroke="#748795" stroke-width="1.5"/><text x="64" y="281">Event plan</text>
+    <circle cx="39" cy="328" r="5" fill="none" stroke="#748795" stroke-width="1.5"/><circle cx="49" cy="328" r="5" fill="none" stroke="#748795" stroke-width="1.5"/><path d="M32 339c1-7 12-7 14 0M43 339c1-7 12-7 14 0" fill="none" stroke="#748795" stroke-width="1.5"/><text x="64" y="333">Vendors</text>
+    <path d="M35 380h16v15H35zM38 377v6M48 377v6M35 386h16" fill="none" stroke="#748795" stroke-width="1.5"/><text x="64" y="393">Activity</text>
+  </g>
+  <path d="M24 426h188" stroke="#edf1f3"/>
+  <text class="ui tiny muted" x="28" y="458" font-weight="700" letter-spacing="1">TODAY'S EVENT</text>
+  <circle cx="39" cy="489" r="5" fill="#e39b51"/><text class="ui small" x="54" y="494" font-weight="600">Riverside Festival</text>
+  <text class="ui tiny muted" x="54" y="514">21 Nov · Riverside Park</text>
+  <rect x="24" y="890" width="188" height="70" rx="12" fill="#f5f8fa"/>
+  <circle cx="45" cy="914" r="9" fill="#e8f4f2"/><path d="M41 914h8M45 910v8" stroke="#218879" stroke-width="1.5"/>
+  <text class="ui tiny" x="62" y="914" font-weight="650">Need a hand?</text><text class="ui tiny muted" x="62" y="934">Open the operations guide</text>
+  <!-- Main -->
+  <g class="ui">
+    <text class="title" x="276" y="131">Festival Command Center</text>
+    <text class="small muted" x="276" y="159">Saturday, 21 November · Riverside Community Festival</text>
+    <rect x="1324" y="108" width="218" height="35" rx="17.5" fill="#edf8f4"/><circle cx="1344" cy="125.5" r="4.5" fill="#1c9878"/><text class="small" x="1356" y="130" fill="#267967" font-weight="650">Response in progress</text>
+    <text class="tiny muted" x="1332" y="159">Last updated 2 minutes ago</text>
+  </g>
+  <!-- Incident banner -->
+  <g filter="url(#shadow)"><rect x="276" y="185" width="1266" height="116" rx="15" class="card"/></g>
+  <rect x="276" y="185" width="5" height="116" rx="2.5" fill="#e47961"/>
+  <circle cx="316" cy="224" r="18" fill="#fff0ec"/><path d="M316 212v14M316 231v2" stroke="#d96750" stroke-width="2.5" stroke-linecap="round"/>
+  <g class="ui"><text class="tiny" x="348" y="214" fill="#be5f4d" font-weight="720" letter-spacing=".7">ACTIVE INCIDENT · HIGH PRIORITY</text>
+    <text x="348" y="244" font-size="20" font-weight="720">Weather disruption · Outdoor stage</text>
+    <text class="small muted" x="348" y="270">Heavy rain expected during the main performance window</text>
+    <rect x="1198" y="209" width="310" height="69" rx="11" fill="#fafbfc" stroke="#edf1f3"/>
+    <text class="tiny muted" x="1218" y="232">FORECAST WINDOW</text><text class="body" x="1218" y="258" font-weight="680">14:00 – 16:30</text>
+    <path d="M1390 228h85" stroke="#e8edf0" stroke-width="4" stroke-linecap="round"/><path d="M1390 228h59" stroke="#e48568" stroke-width="4" stroke-linecap="round"/><circle cx="1449" cy="228" r="6" fill="#e48568"/>
+  </g>
+  <!-- Signal cards -->
+  <g filter="url(#shadow)"><rect x="276" y="320" width="402" height="103" rx="13" class="card"/><rect x="706" y="320" width="402" height="103" rx="13" class="card"/><rect x="1136" y="320" width="406" height="103" rx="13" class="card"/></g>
+  <g class="ui">
+    <circle cx="307" cy="353" r="13" fill="#fff0ec"/><path d="M307 345v10M307 359v1" stroke="#d96750" stroke-width="2" stroke-linecap="round"/><text class="tiny muted" x="330" y="349">WEATHER ALERT</text><rect x="588" y="337" width="67" height="24" rx="12" fill="#fff1ed"/><text class="tiny" x="603" y="353" fill="#ba604f" font-weight="700">HIGH</text><text class="body" x="298" y="389" font-weight="680">Outdoor stage at risk</text><text class="tiny muted" x="298" y="409">Rain overlaps main performance window</text>
+    <circle cx="737" cy="353" r="13" fill="#fff6e9"/><path d="M731 354h12M737 348v12" stroke="#be8432" stroke-width="1.6"/><text class="tiny muted" x="760" y="349">VENDOR UPDATE</text><rect x="1019" y="337" width="68" height="24" rx="12" fill="#fff6e9"/><text class="tiny" x="1031" y="353" fill="#9a6a22" font-weight="700">MEDIUM</text><text class="body" x="728" y="389" font-weight="680">Vendor pitch unavailable</text><text class="tiny muted" x="728" y="409">River Bites needs a covered location</text>
+    <circle cx="1167" cy="353" r="13" fill="#edf4fb"/><path d="M1161 350h12v8h-12zM1163 347h8" fill="none" stroke="#557f9e" stroke-width="1.6"/><text class="tiny muted" x="1190" y="349">CHECK-IN SYSTEM</text><rect x="1453" y="337" width="68" height="24" rx="12" fill="#fff6e9"/><text class="tiny" x="1465" y="353" fill="#9a6a22" font-weight="700">MEDIUM</text><text class="body" x="1158" y="389" font-weight="680">Connectivity unstable</text><text class="tiny muted" x="1158" y="409">Offline fallback may be needed</text>
+  </g>
+  <!-- Recovery plan -->
+  <g filter="url(#shadow)"><rect x="276" y="442" width="742" height="365" rx="15" class="card"/><rect x="1040" y="442" width="502" height="365" rx="15" class="card"/></g>
+  <g class="ui"><text x="304" y="480" font-size="18" font-weight="720">Recovery plan</text><text class="small muted" x="304" y="503">Coordinated actions for this incident</text><rect x="899" y="460" width="91" height="26" rx="13" fill="#f2f6f7"/><text class="tiny" x="917" y="477" fill="#587182" font-weight="650">4 ACTIONS</text></g>
+  <!-- timeline -->
+  <path d="M326 550v185" stroke="#dce8e6" stroke-width="2"/>
+  <circle cx="326" cy="552" r="13" fill="#e9f6f2"/><path d="m321 552 3 3 7-7" fill="none" stroke="#218879" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="326" cy="615" r="13" fill="#e6f3f1" stroke="#178d7f" stroke-width="2"/><circle cx="326" cy="615" r="4" fill="#178d7f"/>
+  <circle cx="326" cy="679" r="13" fill="#f2f5f6"/><text class="ui tiny muted" x="323" y="683" font-weight="700">3</text>
+  <circle cx="326" cy="742" r="13" fill="#f2f5f6"/><text class="ui tiny muted" x="323" y="746" font-weight="700">4</text>
+  <g class="ui">
+    <text class="body" x="357" y="548" font-weight="680">Confirm indoor hall capacity</text><text class="tiny muted" x="357" y="568">Venue schedule checked · Accessibility review requested</text><rect x="857" y="533" width="117" height="25" rx="12.5" fill="#edf8f3"/><text class="tiny" x="878" y="550" fill="#277763" font-weight="650">COMPLETED</text>
+    <rect x="350" y="584" width="638" height="55" rx="10" fill="#f0f8f7" stroke="#cce6e1"/><text class="body" x="368" y="609" font-weight="700">Move stage schedule</text><text class="tiny" x="368" y="628" fill="#638078">Proposed · Waiting for event lead approval</text><rect x="854" y="599" width="120" height="25" rx="12.5" fill="#e4f2f0"/><text class="tiny" x="875" y="616" fill="#167d72" font-weight="700">NEEDS REVIEW</text>
+    <text class="body" x="357" y="682" font-weight="650">Relocate food vendor</text><text class="tiny muted" x="357" y="702">Covered pitch identified · Follows venue confirmation</text><rect x="887" y="667" width="87" height="25" rx="12.5" fill="#f2f5f6"/><text class="tiny muted" x="905" y="684" font-weight="650">READY</text>
+    <text class="body" x="357" y="745" font-weight="650">Prepare attendee update</text><text class="tiny muted" x="357" y="765">Held until schedule and vendor changes are approved</text><rect x="871" y="730" width="103" height="25" rx="12.5" fill="#fff6e9"/><text class="tiny" x="888" y="747" fill="#9a6a22" font-weight="650">ON HOLD</text>
+  </g>
+  <!-- Approval -->
+  <g class="ui"><text x="1068" y="480" font-size="18" font-weight="720">Event lead decision</text><rect x="1390" y="459" width="122" height="25" rx="12.5" fill="#fff6e9"/><circle cx="1406" cy="471.5" r="3.5" fill="#d39b45"/><text class="tiny" x="1416" y="476" fill="#946a2e" font-weight="650">YOUR REVIEW</text>
+    <text class="tiny muted" x="1068" y="518" font-weight="700" letter-spacing=".6">RECOMMENDED OPTION</text>
+    <rect x="1068" y="532" width="446" height="76" rx="11" fill="#f7fafb" stroke="#e9eff2"/>
+    <circle cx="1093" cy="557" r="11" fill="#e5f3f0"/><path d="m1089 557 3 3 6-7" fill="none" stroke="#208779" stroke-width="1.7"/><text class="body" x="1115" y="559" font-weight="700">Move performances to Main Hall</text><text class="tiny muted" x="1115" y="582">Schedule and vendor changes are linked</text>
+    <text class="tiny muted" x="1068" y="638">CHECKS</text>
+    <rect x="1068" y="649" width="134" height="29" rx="14.5" fill="#edf8f3"/><circle cx="1085" cy="663.5" r="4" fill="#22896e"/><text class="tiny" x="1096" y="668" fill="#31725f" font-weight="600">Capacity passed</text>
+    <rect x="1210" y="649" width="185" height="29" rx="14.5" fill="#fff6e9"/><circle cx="1227" cy="663.5" r="4" fill="#d39b45"/><text class="tiny" x="1238" y="668" fill="#8e6a32" font-weight="600">Access review needed</text>
+    <text class="tiny muted" x="1068" y="710">Review evidence · 3 sources attached</text>
+    <rect x="1068" y="727" width="206" height="45" rx="9" fill="#168c7e"/><text x="1120" y="755" font-size="14" fill="#fff" font-weight="700">Approve plan</text>
+    <rect x="1284" y="727" width="109" height="45" rx="9" fill="#fff" stroke="#dbe4e8"/><text class="small" x="1309" y="755" font-weight="650">Edit plan</text>
+    <rect x="1403" y="727" width="111" height="45" rx="9" fill="#fff" stroke="#dbe4e8"/><text class="tiny" x="1419" y="754" font-weight="650">Request info</text>
+  </g>
+  <!-- Bottom status -->
+  <g filter="url(#shadow)"><rect x="276" y="826" width="1266" height="124" rx="15" class="card"/></g>
+  <g class="ui"><text x="304" y="861" font-size="16" font-weight="720">System status</text><text class="tiny muted" x="304" y="883">The plan is checked before anything is actioned</text>
+    <circle cx="520" cy="861" r="5" fill="#219478"/><text class="small" x="534" y="866" font-weight="620">Evidence verified</text><text class="tiny muted" x="534" y="887">3 sources linked</text>
+    <circle cx="744" cy="861" r="5" fill="#219478"/><text class="small" x="758" y="866" font-weight="620">Rules checked</text><text class="tiny muted" x="758" y="887">1 review flagged</text>
+    <circle cx="955" cy="861" r="5" fill="#219478"/><text class="small" x="969" y="866" font-weight="620">Mock actions ready</text><text class="tiny muted" x="969" y="887">No messages sent</text>
+    <path d="M1160 845v72" stroke="#e8eef1"/><text class="tiny muted" x="1182" y="856" font-weight="700" letter-spacing=".5">LATEST ACTIVITY</text><circle cx="1188" cy="883" r="4" fill="#168c7e"/><text class="tiny" x="1201" y="887"><tspan font-weight="700">14:07</tspan><tspan fill="#6c7c8c"> · Recovery options generated</tspan></text>
+  </g>
+  <text class="ui tiny muted" x="276" y="978">EventRescue · Human-approved coordination for events that don't go to plan.</text>
+  <text class="ui tiny muted" x="1430" y="978">DEMO ENVIRONMENT</text>
+</svg>
