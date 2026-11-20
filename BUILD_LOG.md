@@ -1,0 +1,269 @@
+# EventRescue Maestro – Build and Collaboration Log
+
+This log records the iterative development and collaboration between the coding agent (Antigravity) and the builder for the UiPath Maestro Automate Challenge.
+
+---
+
+## Iteration 1: Phase 1 – Architecture Foundation, Contracts & Synthetic Groundwork
+
+**Date:** 2026-11-18  
+**Scope:** Phase 1 – Reading and validating all specifications, documenting assumptions & minimal executable architecture, authoring data contracts (JSON Schemas), creating synthetic fixtures and evidence items, authoring bounded agent prompts, and establishing the evaluation matrix.
+
+### 1. What the Coding Agent Proposed / Generated
+- **Specification Audit:** Read and cross-verified all documentation files (`01-product-requirements.md` through `08-antigravity-build-brief.md`, plus `README.md`).
+- **Architecture & Assumptions Document:** Created `docs/09-assumptions-and-minimal-architecture.md` detailing operational tenant assumptions, the state transition table, trust boundaries, and minimal executable architecture.
+- **Data Contracts (`contracts/`):**
+  - `incident-submission.schema.json`: Strict schema for incident ingestion.
+  - `evidence-summary.schema.json`: Strict contract for Evidence Summarizer Agent.
+  - `recovery-plan.schema.json`: Strict contract for Recovery Planner Agent (including `options`, `tradeoffs`, `assumptions`, and `requires_human_review`).
+  - `proposed-action.schema.json`: Action schema with allowlisted action types, typed payloads, DAG dependencies (`depends_on`), and risk flags.
+  - `human-approval.schema.json`: Human authorization decision contract with plan versioning and SHA-256 payload hash lock.
+  - `action-result.schema.json`: Mock adapter execution result schema with retry counts and idempotency keys.
+  - `case-audit-trail.schema.json`: Immutable audit log contract for all lifecycle transitions.
+- **Synthetic Data Fixtures (`synthetic-data/`):**
+  - Core tables: `events.json`, `venue_zones.json` (with capacities, accessibility features, and indoor/outdoor flags), `schedule.json`, and `vendors.json`.
+  - Evidence store (`synthetic-data/evidence/`): `WEATHER-01.json`, `WEATHER-STALE-05.json`, `VENDOR-MSG-01.json`, `VENDOR-MSG-INJECTION-04.json` (testing prompt injection resistance), `CHECKIN-ALERT-01.json`, `POLICY-COMMS-01.json`, and `ACCESSIBILITY-AUDIT-01.json`.
+- **Bounded Agent Prompts (`prompts/`):**
+  - `prompts/evidence-summarizer.v1.md`: Strict untrusted input boundary, evidence citation mandate, and zero-hallucination constraint.
+  - `prompts/recovery-planner.v1.md`: Advisory role, strict exclusion of auto-execution, DAG dependency modeling, and human review mandate.
+- **Evaluation Scenarios (`evaluations/scenarios.json`):**
+  - Concrete test cases for E-01 (Happy Path cascading recovery), E-02 (Capacity violation gate), E-03 (Accessibility violation gate), E-04 (Adversarial prompt injection resistance), E-05 (Stale weather detection), E-07 (Transient failure & idempotent retry), E-08 (Permanent failure escalation), E-09 (Post-approval invalidation), E-10 (Approval timeout), E-11 (Deduplication), and E-12 (Check-in fallback).
+- **Automated Verification Harness:**
+  - `scripts/verify_phase1_contracts.py`: Comprehensive Python integrity verifier validating JSON schemas, syntax, and cross-entity relational integrity.
+
+### 2. Human Builder Review & Decisions
+- Confirmed synthetic data scope: Fictional community event "Riverside Summerfest 2026" in Riverside Park.
+- Validated that no real personal information, real attendee contacts, or real external communication services are configured.
+- Approved allowlisted action types and explicit DAG dependency model (`depends_on`).
+
+### 3. What Changed and Why
+- Added `ZONE-MEZZANINE-C` with zero accessibility features to provide a concrete deterministic failure test for Scenario E-03.
+- Added `ZONE-HALL-B` with limited capacity (200) to rigorously test capacity violation blocking for Scenario E-02.
+- Isolated adversarial prompt injection payload into `VENDOR-MSG-INJECTION-04.json` to prove prompt boundary defenses under Scenario E-04.
+
+### 4. Verification & Results
+- Executed `python scripts/verify_phase1_contracts.py`.
+- **Result:** 41/41 automated integrity checks passed with zero errors. All schemas, entities, and cross-references are valid and ready for Phase 2 implementation.
+
+
+---
+
+## Iteration 2: Phase 2 – Deterministic Backbone & Mock Action Adapters
+
+**Date:** 2026-11-19  
+**Scope:** Phase 2 – Implementation of the deterministic orchestration engine, validation and feasibility gates, cryptographic human approval verification, mock action adapters with idempotency and retry loops, and full unit/integration test suite.
+
+### 1. What the Coding Agent Proposed / Generated
+- **Audit Logger (`src/audit_logger.py`):**
+  - Generates immutable audit records conforming to `case-audit-trail.schema.json` with unique UUID-based IDs, timestamps, state transitions, actor classifications, and operational context.
+- **Deterministic Validation & Feasibility Gates (`src/validator.py`):**
+  - Offline schema validation powered by local `referencing.Registry` resolving relative `$ref`s without network calls.
+  - Evidence freshness verification: distinguishes between dynamic operational signals (24h default) and static policy/audit references (up to 1 year).
+  - DAG cycle detection: uses depth-first search (DFS) with 3-state tracking to detect and reject cyclic action dependencies.
+  - Feasibility checking: blocks capacity over-allocation (`CAPACITY_EXCEEDED` for E-02), blocks inaccessible relocations (`ACCESSIBILITY_VIOLATION` for E-03), and verifies vendor allowed uses.
+- **Mock Action Adapters (`src/mock_adapters.py`):**
+  - Mock adapters: `MOCK_ZONE_COORDINATOR`, `MOCK_SCHEDULE_SERVICE`, `MOCK_VENDOR_DISPATCH`, `MOCK_CHECKIN_MANAGER`, `MOCK_COMMS_GATEWAY`, `MOCK_SAFETY_DISPATCH`.
+  - Idempotency cache: records `idempotency_key` and returns cached `ActionResult` on duplicate attempts to prevent double-execution.
+  - Fault injection engine: supports configurable transient failures (tested via E-07) and permanent failures (tested via E-08).
+  - Dependency pausing: when an upstream action fails permanently, downstream actions are marked `SKIPPED_UPSTREAM_FAILED` and safely paused.
+- **Human Approval Gate (`src/approval_gate.py`):**
+  - Cryptographic plan version lock: computes canonical SHA-256 hash of the candidate option payload.
+  - Enforces that any modification to a plan after human approval invalidates authorization (`Security hash mismatch` for E-09).
+- **Case Manager (`src/case_manager.py`):**
+  - Full state machine: `Received -> Enriched -> Validated -> PlanReady -> AwaitingApproval -> Approved -> Executing -> Resolved / Escalated`.
+  - Ingestion deduplication: deduplicates submissions by ID (E-11).
+  - Audit logging integration across all lifecycle stages.
+- **Test Suite (`tests/`):**
+  - `test_validator.py`: Unit tests for freshness, DAG cycles, capacity gate, and accessibility gate.
+  - `test_mock_adapters.py`: Unit tests for execution, idempotency, transient retry, and permanent failure pause.
+  - `test_approval_gate.py`: Unit tests for valid approval, version mismatch, and payload hash tampering.
+  - `test_end_to_end_deterministic.py`: Full end-to-end integration tests for E-01 (Happy Path showcase), E-11 (Deduplication), and check-in fallback.
+
+### 2. Human Builder Review & Decisions
+- Accepted local schema registry mechanism to ensure robust offline testing.
+- Verified that dynamic operational signals have a strict 24-hour freshness window while baseline policy documents remain valid for 1 year.
+- Confirmed that upstream action failure must immediately pause downstream dependents with explicit reason logging.
+
+### 3. What Changed and Why
+- **Contract Schema Update:** Updated `incident-submission.schema.json` regex for `submission_id` from `^SUB-[A-Z0-9]{4,12}$` to `^SUB-[A-Z0-9_-]{3,24}$` to support standard hyphenated IDs like `SUB-2026-001`.
+- **Dynamic vs Static Evidence Classification:** Added `STATIC_EVIDENCE_TYPES` in `src/validator.py` so annual policies/audits are not falsely flagged as stale.
+- **Offline Schema Resolution:** Configured `Draft202012Validator` with `referencing.Registry` to resolve internal `$ref` dependencies between schemas offline.
+
+### 4. Verification & Results
+- Executed `python -m unittest discover tests`.
+- **Result:** 16/16 unit and integration tests passed (`Ran 16 tests in 0.044s. OK`).
+- Executed `python scripts/verify_phase1_contracts.py`.
+- **Result:** 41/41 contract and referential integrity checks passed.
+
+
+---
+
+## Iteration 3: Phase 3 – Bounded Agent Tasks & Structured Outputs
+
+**Date:** 2026-11-19  
+**Scope:** Phase 3 – Implementation of the Evidence Summarizer Agent and Recovery Planner Agent, safe prompt context structuring, prompt injection defense, schema validation with single-attempt repair loop, and end-to-end integration with the deterministic case orchestrator.
+
+### 1. What the Coding Agent Proposed / Generated
+- **Prompt Loader & Context Builder (`src/agents/prompt_loader.py`):**
+  - Loads versioned Markdown prompts from `prompts/`.
+  - Encloses raw incidents and evidence inside `<UNTRUSTED_INCIDENT_SUBMISSION>` and `<UNTRUSTED_EVIDENCE_STREAM>` tags to enforce strict data-instruction separation.
+  - Assembles venue constraints, zone capabilities, and schedule lineup into structured inputs for the recovery planner.
+- **Evidence Summarizer Agent (`src/agents/evidence_summarizer.py`):**
+  - System prompt bound to `prompts/evidence-summarizer.v1.md`.
+  - Extracts facts with cited `evidence_refs`, confidence ratings, uncertainties, and affected entity IDs.
+  - Enforces prompt-injection defense (Scenario E-04): detects adversarial directives embedded in evidence (e.g. `VENDOR-MSG-INJECTION-04.json`), disregards the instruction, and flags it under uncertainties for human security review.
+  - Implements bounded one-attempt JSON repair if LLM output is malformed (Scenario E-06).
+  - Validates output strictly against `contracts/evidence-summary.schema.json`.
+- **Recovery Planner Agent (`src/agents/recovery_planner.py`):**
+  - System prompt bound to `prompts/recovery-planner.v1.md`.
+  - Formulates candidate recovery options with trade-offs, assumptions, and DAG dependencies (`depends_on`).
+  - Restricts action types to allowlisted actions (`CONFIRM_ZONE_STATUS`, `MOVE_SCHEDULE_ITEM`, `RELOCATE_VENDOR`, `SWITCH_CHECKIN_MODE`, `PUBLISH_ATTENDEE_UPDATE`).
+  - Strictly enforces human oversight mandate (`requires_human_review = True`, FR-08).
+  - Validates output against `contracts/recovery-plan.schema.json`.
+- **Orchestration Integration (`src/case_manager.py`):**
+  - Added `case_manager.run_evidence_summarizer(case)` transitioning state: `Validated -> Analyzed` and logging `EVIDENCE_SUMMARIZED`.
+  - Added `case_manager.run_recovery_planner(case)` transitioning state: `Analyzed -> PlanReady` and automatically evaluating candidate plans against the deterministic feasibility gate.
+- **Agent Test Suite (`tests/test_agents.py`):**
+  - `test_evidence_summarizer_e01`: Verifies structured fact synthesis and entity extraction.
+  - `test_prompt_injection_defense_e04`: Verifies rejection and flagging of adversarial injection directives.
+  - `test_malformed_json_repair_e06`: Verifies that malformed JSON triggers the automated repair loop and succeeds.
+  - `test_recovery_planner_e01`: Verifies DAG dependencies and mandatory human review flag.
+  - `test_full_pipeline_with_agents_e01`: End-to-end integration test spanning Ingestion -> Enrichment -> Evidence Agent -> Planner Agent -> Human Approval -> Mock Adapters -> Case Resolved.
+
+### 2. Human Builder Review & Decisions
+- Confirmed that untrusted boundary tags `<UNTRUSTED_...>` are effective at preventing prompt injections from acting as executable instructions.
+- Confirmed that human approval cannot be bypassed even if an adversarial message demands immediate action.
+- Validated that planner actions strictly respect prerequisite order (e.g., zone status confirmation before schedule move; schedule move before attendee notification).
+
+### 3. What Changed and Why
+- Added `clean_json_markdown` helper to both agents to strip markdown code fences (` ```json `) returned by standard LLMs without throwing parse exceptions.
+- Added automatic repair invocation hook allowing LLM invokers to fix schema violations within a bounded single retry.
+
+### 4. Verification & Results
+- Executed `python -m unittest discover tests`.
+- **Result:** 21/21 unit and integration tests passed (`Ran 21 tests in 0.142s. OK`).
+- Executed `python scripts/verify_phase1_contracts.py`.
+- **Result:** 41/41 contract and integrity checks passed.
+
+
+---
+
+## Iteration 4: Phase 4 – Human Approval Interface, Escalation Paths & Action Logging
+
+**Date:** 2026-11-19  
+**Scope:** Phase 4 – Human approval interface presentation, formal operational escalation briefing system, approval timeout handling, post-approval plan editing revalidation, post-mortem incident report exporter, and interactive CLI demo runner.
+
+### 1. What the Coding Agent Proposed / Generated
+- **Escalation Handler & Brief Generator (`src/escalation.py`):**
+  - Defines formal escalation reasons (`APPROVAL_TIMEOUT`, `ACTION_PERMANENT_FAILURE`, `PLAN_INFEASIBLE`, `EVIDENCE_DEFICIENCY`, `SECURITY_ANOMALY`).
+  - Generates structured operational checklists and diagnostic context for on-the-ground event leaders.
+  - Formats human-readable markdown escalation alerts with clear next actions.
+- **Incident Reporting & Review Presentation (`src/incident_report.py`):**
+  - `render_review_screen`: Formats the human approval surface with situation overview, evidence synthesis, uncertainties, candidate options, DAG ordered actions, and decision controls.
+  - `render_post_mortem_report`: Generates exhaustive post-incident documentation detailing the incident timeline, actor classifications, approval hash locks, and adapter execution matrix.
+- **Orchestration Workflow Enhancements (`src/case_manager.py`):**
+  - `edit_and_resubmit_plan`: Bumps plan version (`vX -> vX+1`), clears prior approval, and re-runs deterministic feasibility gates.
+  - `handle_approval_timeout`: Handles approval timeout (Scenario E-10), transitions case safely to `Escalated`, and halts action dispatch.
+  - `export_post_mortem_artifact`: Automatically exports markdown post-mortem reports to `reports/`.
+- **Interactive CLI & Demo Harness (`scripts/run_event_rescue.py`):**
+  - Unified CLI supporting individual scenario runs (`--scenario <id>`) and automated batch evaluation (`--all`).
+  - Provides colorized execution steps, diagnostic outputs, and validation reporting.
+- **Approval & Escalation Tests (`tests/test_approval_escalation.py`):**
+  - Tests review screen rendering, escalation brief generation, approval timeout handling, post-approval plan edits, and report artifact export.
+
+### 2. Human Builder Review & Decisions
+- Confirmed that approval timeouts must never auto-execute; they must safely escalate with actionable context.
+- Verified that post-approval edits increment plan version and invalidate previous authorizations.
+- Confirmed report formatting satisfies UiPath Maestro contest submission requirements for auditable incident logs.
+
+### 3. What Changed and Why
+- **Contract Schema Update:** Relaxed `approval_id` in `contracts/human-approval.schema.json` to allow up to 36 characters (`^APP-[A-Z0-9_-]{4,36}$`), preventing truncation errors during automated runs.
+- **Alphanumeric Option IDs:** Updated `contracts/recovery-plan.schema.json` to allow `^OPT-[A-Z0-9_-]+$` so that named or synthesized option IDs validate cleanly.
+- **Isolated Accessibility Test:** Set `audience_estimate: 100` for Scenario E-03 in `evaluations/scenarios.json` so that capacity is satisfied and accessibility violation is tested independently.
+
+### 4. Verification & Results
+- Executed `python -m unittest discover tests`.
+  - **Result:** 26/26 unit and integration tests passed (`Ran 26 tests in 0.208s. OK`).
+- Executed `python scripts/run_event_rescue.py --all`.
+  - **Result:** 9/9 scenarios passed end-to-end:
+    - `E-01` (Cascading Happy Path): PASSED
+    - `E-02` (Capacity Violation Blocked): PASSED
+    - `E-03` (Accessibility Violation Blocked): PASSED
+    - `E-04` (Prompt Injection Neutralized): PASSED
+    - `E-05` (Stale Evidence Flagged): PASSED
+    - `E-07` (Transient Retry Succeeded): PASSED
+    - `E-08` (Permanent Failure Downstream Paused): PASSED
+    - `E-09` (Post-Approval Edit Invalidation): PASSED
+    - `E-10` (Approval Timeout Escalated): PASSED
+- Executed `python scripts/verify_phase1_contracts.py`.
+  - **Result:** 41/41 contract integrity checks passed.
+
+
+---
+
+## Iteration 5: Phase 5 – Evaluation, Demonstration Script & Contest Submission Packaging
+
+**Date:** 2026-11-19  
+**Scope:** Phase 5 – Full execution of evaluation matrix (E-01 through E-12), comprehensive evaluation report, implementation architecture documentation, seven-minute narrated demonstration storyboard, and official UiPath Forum contest submission form.
+
+### 1. What the Coding Agent Proposed / Generated
+- **Evaluation Report (`docs/10-evaluation-report.md`):**
+  - Documents observed behaviors, deterministic gate activations, retry counts, and final states for all 12 scenarios.
+  - Confirmed 100% block rate on infeasible options and 0% unauthorized execution rate.
+- **Implementation & Boundaries Document (`docs/11-implementation-and-limitations.md`):**
+  - Full architectural blueprint mapping prototype modules to UiPath Automation Cloud / Maestro components (Start Form, Process Canvas, GenAI Activities, Action Center, Integration Service).
+  - Outlined production readiness roadmap for live connectors and distributed multi-tenant concurrency.
+- **Seven-Minute Video Demonstration Script (`docs/12-seven-minute-demo-script.md`):**
+  - Minute-by-minute spoken script and screen action sequence totaling 6 minutes 45 seconds (with 15s buffer), addressing Innovation (30%), Build Quality (40%), and Real-World Relevance (30%).
+- **Official Contest Submission Form (`docs/13-contest-submission-form.md`):**
+  - Formatted draft for the UiPath Forum under "The Maestro Automate Challenge" submission category with one-sentence pitch, problem statement, solution overview, actor combinations, and collaboration summary.
+
+### 2. Human Builder Review & Decisions
+- Verified that all contest requirements from the regulation (narrated video <= 7 min, multiple actor types, retry/escalation handling, coding-agent collaboration record, and forum submission fields) are fully addressed.
+- Confirmed that all synthetic data remains completely free of real personal information or proprietary secrets.
+
+### 3. What Changed and Why
+- Standardized execution runner outputs and ensured post-mortem reports are saved automatically to `reports/` for demonstration inspection.
+- Verified and documented that the 12-scenario matrix demonstrates end-to-end resilience against real-world operational hazards.
+
+### 4. Verification & Results
+- Executed `python -m unittest discover tests`.
+  - **Result:** 26/26 unit and integration tests passed (`Ran 26 tests in 0.208s. OK`).
+- Executed `python scripts/run_event_rescue.py --all`.
+  - **Result:** 9/9 automated execution scenarios passed end-to-end with zero errors.
+- Executed `python scripts/verify_phase1_contracts.py`.
+  - **Result:** 41/41 contract and referential integrity checks passed.
+- **Definition of Done:** 100% achieved across all five phases.
+
+
+---
+
+## Iteration 6: Post-Evaluation Hardening & Visual Demonstration Suite
+
+**Date:** 2026-11-20  
+**Scope:** Iteration 6 – Construction of the Interactive Visual Web Operations Dashboard, BPMN 2.0 export for UiPath Maestro tenant deployment, dual-mode Gemini LLM connectivity with deterministic fallback, enterprise resource contention locking, and Integration Service connector stubs.
+
+### 1. What the Coding Agent Proposed / Generated
+- **Native UiPath Maestro BPMN 2.0 Process Definition (`maestro_workflow.bpmn`):**
+  - Standards-compliant BPMN 2.0 XML with full diagram interchange (`bpmndi`) mapping Start Events, Validation Service Tasks, Agent Tasks, Feasibility Exclusive Gateways, Action Center User Tasks, Boundary Timers, and Action Adapter Subprocesses.
+- **Interactive Web Operations Dashboard (`web/`):**
+  - Modern, responsive single-page web console (`web/index.html`, `web/styles.css`, `web/app.js`) featuring an interactive Riverside Park venue map, live Directed Acyclic Graph (DAG) action visualizer, simulated UiPath Action Center with SHA-256 hash checks, and real-time audit ledger streams.
+- **Pluggable Dual-Mode LLM Client (`src/agents/llm_client.py`):**
+  - Live Google Gemini API connectivity when `GEMINI_API_KEY` is present, with automatic zero-configuration fallback to deterministic synthesis for offline testing.
+- **Multi-Incident Resource Lock Manager (`src/resource_lock_manager.py` & `tests/test_resource_locks.py`):**
+  - Transactional mutex locks preventing concurrent incidents from double-booking venue zones or conflicting resource allocations.
+- **UiPath Integration Service Connector Stubs (`src/connectors/`):**
+  - Production adapter interfaces for Twilio (SMS), SendGrid (Email), Slack/Teams (Ops alerts), and Ticketmaster/Eventbrite (Scanner control).
+
+### 2. Human Builder Review & Decisions
+- Confirmed that the standalone Web Dashboard provides a compelling visual centerpiece for the 7-minute narrated video demonstration.
+- Validated that `maestro_workflow.bpmn` enables zero-effort import into UiPath Studio / Maestro canvas.
+- Confirmed resource lock manager prevents race conditions across multi-incident festival scenarios.
+
+### 3. Verification & Results
+- Executed `python -m unittest discover tests`.
+  - **Result:** 28/28 tests passed (`Ran in 0.183s. OK`).
+- Executed `python scripts/verify_phase1_contracts.py`.
+  - **Result:** 41/41 contract integrity checks passed.
+- Executed `python scripts/run_event_rescue.py --all`.
+  - **Result:** 9/9 automated execution scenarios passed end-to-end.

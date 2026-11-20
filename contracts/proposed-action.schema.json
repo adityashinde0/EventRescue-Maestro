@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eventrescue.maestro/schemas/proposed-action.schema.json",
+  "title": "ProposedAction",
+  "description": "Definition of an individual recovery action recommended by an agent or operator.",
+  "type": "object",
+  "required": [
+    "action_id",
+    "action_type",
+    "target_id",
+    "description",
+    "proposed_payload",
+    "depends_on",
+    "evidence_refs",
+    "risk_flags"
+  ],
+  "properties": {
+    "action_id": {
+      "type": "string",
+      "pattern": "^ACT-[A-Z0-9_-]{1,16}$"
+    },
+    "action_type": {
+      "type": "string",
+      "enum": [
+        "CONFIRM_ZONE_STATUS",
+        "MOVE_SCHEDULE_ITEM",
+        "RELOCATE_VENDOR",
+        "SWITCH_CHECKIN_MODE",
+        "STAGE_ATTENDEE_UPDATE",
+        "PUBLISH_ATTENDEE_UPDATE",
+        "DISPATCH_VENDOR_NOTICE",
+        "DISPATCH_SAFETY_INSPECTOR"
+      ]
+    },
+    "target_id": {
+      "type": "string",
+      "pattern": "^[A-Z0-9_-]{3,30}$",
+      "description": "Entity ID targeted by the action (e.g. SLOT-04, VEND-02, ZONE-03)."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 300
+    },
+    "proposed_payload": {
+      "type": "object",
+      "description": "Typed parameters strictly conforming to the action_type contract."
+    },
+    "depends_on": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^ACT-[A-Z0-9_-]{1,16}$" },
+      "uniqueItems": true,
+      "description": "List of action_ids that must complete successfully before this action can start."
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[A-Z0-9_-]{3,30}$" },
+      "minItems": 1
+    },
+    "risk_flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "CAPACITY_CHECK",
+          "ACCESSIBILITY_REVIEW",
+          "SCHEDULE_CONFLICT",
+          "POWER_REQUIREMENT_CHECK",
+          "EXTERNAL_NOTIFICATION",
+          "HIGH_CONSEQUENCE"
+        ]
+      }
+    },
+    "idempotency_key": {
+      "type": "string",
+      "pattern": "^IDEM-[A-Z0-9_-]{10,64}$"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xmlns:uipath="http://schemas.uipath.com/workflow/bpmn"
+                  id="Definitions_EventRescueMaestro"
+                  targetNamespace="http://schemas.uipath.com/workflow/bpmn"
+                  exporter="EventRescue Maestro Architecture Engine"
+                  exporterVersion="2.0">
+  
+  <bpmn:process id="Process_EventRescueMaestro" name="EventRescue Maestro - Cascading Disruption Incident Response" isExecutable="true">
+    
+    <!-- 1. Start Event: Incident Ingested -->
+    <bpmn:startEvent id="StartEvent_IncidentReceived" name="Incident Received&#10;(Manual Form / Webhook)">
+      <bpmn:outgoing>Flow_Start_to_Normalize</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <!-- 2. Normalize and Ingest -->
+    <bpmn:serviceTask id="ServiceTask_NormalizeAndValidate" name="Normalize Payload &amp;&#10;Deduplicate Submission" uipath:activityType="ValidationService">
+      <bpmn:incoming>Flow_Start_to_Normalize</bpmn:incoming>
+      <bpmn:outgoing>Flow_Normalize_to_Enrich</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- 3. Context Enrichment -->
+    <bpmn:serviceTask id="ServiceTask_EnrichContext" name="Enrich Context &amp;&#10;Validate Freshness" uipath:activityType="DataServiceContext">
+      <bpmn:incoming>Flow_Normalize_to_Enrich</bpmn:incoming>
+      <bpmn:outgoing>Flow_Enrich_to_Summarizer</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- 4. Evidence Summarizer Agent Task -->
+    <bpmn:serviceTask id="AgentTask_EvidenceSummarizer" name="Evidence Summarizer Agent&#10;(Facts &amp; Injection Defense)" uipath:activityType="GenAIAgentTask">
+      <bpmn:incoming>Flow_Enrich_to_Summarizer</bpmn:incoming>
+      <bpmn:outgoing>Flow_Summarizer_to_Planner</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- 5. Recovery Planner Agent Task -->
+    <bpmn:serviceTask id="AgentTask_RecoveryPlanner" name="Recovery Planner Agent&#10;(DAG Action Options)" uipath:activityType="GenAIAgentTask">
+      <bpmn:incoming>Flow_Summarizer_to_Planner</bpmn:incoming>
+      <bpmn:outgoing>Flow_Planner_to_FeasibilityGate</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- 6. Deterministic Feasibility Gate -->
+    <bpmn:exclusiveGateway id="Gateway_FeasibilityCheck" name="Capacity, Access &amp;&#10;DAG Acyclic Passed?">
+      <bpmn:incoming>Flow_Planner_to_FeasibilityGate</bpmn:incoming>
+      <bpmn:incoming>Flow_Edit_to_FeasibilityGate</bpmn:incoming>
+      <bpmn:outgoing>Flow_Feasibility_Pass</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Feasibility_Fail</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <!-- 7. Infeasible Plan Safe Escalation -->
+    <bpmn:serviceTask id="ServiceTask_EscalateInfeasible" name="Generate Infeasibility Brief&#10;&amp; Alert Safety Director" uipath:activityType="EscalationTask">
+      <bpmn:incoming>Flow_Feasibility_Fail</bpmn:incoming>
+      <bpmn:outgoing>Flow_Infeasible_to_End</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_EscalatedInfeasible" name="Escalated: Feasibility Blocked">
+      <bpmn:incoming>Flow_Infeasible_to_End</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- 8. Human-in-the-Loop Action Center Review -->
+    <bpmn:userTask id="UserTask_ActionCenterApproval" name="Event Lead Review &amp; Approval&#10;(Action Center / Form)" uipath:assigneeRole="EVENT_LEAD">
+      <bpmn:incoming>Flow_Feasibility_Pass</bpmn:incoming>
+      <bpmn:outgoing>Flow_Approval_to_DecisionGate</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <!-- Boundary Timer: Approval Timeout (Scenario E-10) -->
+    <bpmn:boundaryEvent id="Timer_ApprovalTimeout" name="Review Window Exceeded&#10;(15 min timeout)" attachedToRef="UserTask_ActionCenterApproval">
+      <bpmn:outgoing>Flow_Timeout_to_Escalation</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT15M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+
+    <bpmn:serviceTask id="ServiceTask_EscalateTimeout" name="Trigger Safe Timeout Escalation&#10;(0 Unapproved Actions)" uipath:activityType="EscalationTask">
+      <bpmn:incoming>Flow_Timeout_to_Escalation</bpmn:incoming>
+      <bpmn:outgoing>Flow_Timeout_to_End</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_EscalatedTimeout" name="Escalated: Approval Timed Out">
+      <bpmn:incoming>Flow_Timeout_to_End</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- 9. Approval Decision Gateway -->
+    <bpmn:exclusiveGateway id="Gateway_ApprovalDecision" name="Human Decision &amp;&#10;SHA-256 Hash Valid?">
+      <bpmn:incoming>Flow_Approval_to_DecisionGate</bpmn:incoming>
+      <bpmn:outgoing>Flow_Decision_Approved</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Decision_Edited</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Decision_Rejected</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Decision_Escalated</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <!-- Decision Branch: Edited (Scenario E-09) -->
+    <bpmn:sequenceFlow id="Flow_Decision_Edited" name="Edit &amp; Resubmit (vX+1)" sourceRef="Gateway_ApprovalDecision" targetRef="Gateway_FeasibilityCheck" />
+
+    <!-- Decision Branch: Rejected -->
+    <bpmn:endEvent id="EndEvent_PlanRejected" name="Case Rejected by Event Lead">
+      <bpmn:incoming>Flow_Decision_Rejected</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- Decision Branch: Escalated -->
+    <bpmn:endEvent id="EndEvent_PlanEscalated" name="Case Escalated by Event Lead">
+      <bpmn:incoming>Flow_Decision_Escalated</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- 10. SubProcess: Controlled Action Execution (DAG Order) -->
+    <bpmn:subProcess id="SubProcess_ExecuteActionDAG" name="Execute Approved Recovery Actions (DAG Order)">
+      <bpmn:incoming>Flow_Decision_Approved</bpmn:incoming>
+      <bpmn:outgoing>Flow_Actions_to_PostMortem</bpmn:outgoing>
+      
+      <bpmn:startEvent id="StartEvent_SubActions" name="Begin Action Dispatch" />
+      <bpmn:serviceTask id="Task_MockZoneAdapter" name="Confirm Hall A Status&#10;[Zone Adapter]" />
+      <bpmn:serviceTask id="Task_MockScheduleAdapter" name="Move Headliner Concert&#10;[Schedule Adapter]" />
+      <bpmn:serviceTask id="Task_MockVendorAdapter" name="Relocate Food Truck&#10;[Vendor Adapter]" />
+      <bpmn:serviceTask id="Task_MockCheckinAdapter" name="Switch Offline Scanning&#10;[Checkin Adapter]" />
+      <bpmn:serviceTask id="Task_MockCommsAdapter" name="Broadcast Attendee Notice&#10;[Comms Adapter]" />
+      <bpmn:endEvent id="EndEvent_SubActions" name="All Approved Actions Dispatched" />
+
+      <bpmn:sequenceFlow id="SubFlow_1" sourceRef="StartEvent_SubActions" targetRef="Task_MockZoneAdapter" />
+      <bpmn:sequenceFlow id="SubFlow_2" sourceRef="Task_MockZoneAdapter" targetRef="Task_MockScheduleAdapter" />
+      <bpmn:sequenceFlow id="SubFlow_3" sourceRef="Task_MockZoneAdapter" targetRef="Task_MockVendorAdapter" />
+      <bpmn:sequenceFlow id="SubFlow_4" sourceRef="StartEvent_SubActions" targetRef="Task_MockCheckinAdapter" />
+      <bpmn:sequenceFlow id="SubFlow_5" sourceRef="Task_MockScheduleAdapter" targetRef="Task_MockCommsAdapter" />
+      <bpmn:sequenceFlow id="SubFlow_6" sourceRef="Task_MockCommsAdapter" targetRef="EndEvent_SubActions" />
+      <bpmn:sequenceFlow id="SubFlow_7" sourceRef="Task_MockVendorAdapter" targetRef="EndEvent_SubActions" />
+      <bpmn:sequenceFlow id="SubFlow_8" sourceRef="Task_MockCheckinAdapter" targetRef="EndEvent_SubActions" />
+    </bpmn:subProcess>
+
+    <!-- 11. Post-Mortem Report & Audit Ledger Export -->
+    <bpmn:serviceTask id="ServiceTask_GenerateAuditReport" name="Compile Audit Trail &amp;&#10;Generate Post-Mortem Artifact" uipath:activityType="ReportingService">
+      <bpmn:incoming>Flow_Actions_to_PostMortem</bpmn:incoming>
+      <bpmn:outgoing>Flow_PostMortem_to_Resolved</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- 12. Final Resolved State -->
+    <bpmn:endEvent id="EndEvent_CaseResolved" name="Case Resolved &amp;&#10;Event Stabilized">
+      <bpmn:incoming>Flow_PostMortem_to_Resolved</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- Primary Process Sequence Flows -->
+    <bpmn:sequenceFlow id="Flow_Start_to_Normalize" sourceRef="StartEvent_IncidentReceived" targetRef="ServiceTask_NormalizeAndValidate" />
+    <bpmn:sequenceFlow id="Flow_Normalize_to_Enrich" sourceRef="ServiceTask_NormalizeAndValidate" targetRef="ServiceTask_EnrichContext" />
+    <bpmn:sequenceFlow id="Flow_Enrich_to_Summarizer" sourceRef="ServiceTask_EnrichContext" targetRef="AgentTask_EvidenceSummarizer" />
+    <bpmn:sequenceFlow id="Flow_Summarizer_to_Planner" sourceRef="AgentTask_EvidenceSummarizer" targetRef="AgentTask_RecoveryPlanner" />
+    <bpmn:sequenceFlow id="Flow_Planner_to_FeasibilityGate" sourceRef="AgentTask_RecoveryPlanner" targetRef="Gateway_FeasibilityCheck" />
+    
+    <bpmn:sequenceFlow id="Flow_Feasibility_Pass" name="Feasible Plan (Pass)" sourceRef="Gateway_FeasibilityCheck" targetRef="UserTask_ActionCenterApproval" />
+    <bpmn:sequenceFlow id="Flow_Feasibility_Fail" name="Rule Violation (Block)" sourceRef="Gateway_FeasibilityCheck" targetRef="ServiceTask_EscalateInfeasible" />
+    <bpmn:sequenceFlow id="Flow_Infeasible_to_End" sourceRef="ServiceTask_EscalateInfeasible" targetRef="EndEvent_EscalatedInfeasible" />
+    
+    <bpmn:sequenceFlow id="Flow_Approval_to_DecisionGate" sourceRef="UserTask_ActionCenterApproval" targetRef="Gateway_ApprovalDecision" />
+    <bpmn:sequenceFlow id="Flow_Timeout_to_Escalation" sourceRef="Timer_ApprovalTimeout" targetRef="ServiceTask_EscalateTimeout" />
+    <bpmn:sequenceFlow id="Flow_Timeout_to_End" sourceRef="ServiceTask_EscalateTimeout" targetRef="EndEvent_EscalatedTimeout" />
+    
+    <bpmn:sequenceFlow id="Flow_Decision_Approved" name="Approved &amp; Hash Matched" sourceRef="Gateway_ApprovalDecision" targetRef="SubProcess_ExecuteActionDAG" />
+    <bpmn:sequenceFlow id="Flow_Decision_Rejected" name="Rejected" sourceRef="Gateway_ApprovalDecision" targetRef="EndEvent_PlanRejected" />
+    <bpmn:sequenceFlow id="Flow_Decision_Escalated" name="Manual Escalate" sourceRef="Gateway_ApprovalDecision" targetRef="EndEvent_PlanEscalated" />
+    
+    <bpmn:sequenceFlow id="Flow_Actions_to_PostMortem" sourceRef="SubProcess_ExecuteActionDAG" targetRef="ServiceTask_GenerateAuditReport" />
+    <bpmn:sequenceFlow id="Flow_PostMortem_to_Resolved" sourceRef="ServiceTask_GenerateAuditReport" targetRef="EndEvent_CaseResolved" />
+
+  </bpmn:process>
+
+  <!-- BPMN Graphical Diagram Layout Interchange -->
+  <bpmndi:BPMNDiagram id="BPMNDiagram_EventRescue">
+    <bpmndi:BPMNPlane id="BPMNPlane_EventRescue" bpmnElement="Process_EventRescueMaestro">
+      <bpmndi:BPMNShape id="Shape_StartEvent" bpmnElement="StartEvent_IncidentReceived">
+        <dc:Bounds x="160" y="240" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Normalize" bpmnElement="ServiceTask_NormalizeAndValidate">
+        <dc:Bounds x="240" y="218" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Enrich" bpmnElement="ServiceTask_EnrichContext">
+        <dc:Bounds x="400" y="218" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Summarizer" bpmnElement="AgentTask_EvidenceSummarizer">
+        <dc:Bounds x="560" y="218" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Planner" bpmnElement="AgentTask_RecoveryPlanner">
+        <dc:Bounds x="730" y="218" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_FeasibilityGate" bpmnElement="Gateway_FeasibilityCheck" isMarkerVisible="true">
+        <dc:Bounds x="900" y="233" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_ActionCenter" bpmnElement="UserTask_ActionCenterApproval">
+        <dc:Bounds x="1020" y="218" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DecisionGate" bpmnElement="Gateway_ApprovalDecision" isMarkerVisible="true">
+        <dc:Bounds x="1220" y="233" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_SubProcess" bpmnElement="SubProcess_ExecuteActionDAG" isExpanded="false">
+        <dc:Bounds x="1340" y="218" width="150" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_AuditReport" bpmnElement="ServiceTask_GenerateAuditReport">
+        <dc:Bounds x="1540" y="218" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndResolved" bpmnElement="EndEvent_CaseResolved">
+        <dc:Bounds x="1720" y="240" width="36" height="36" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+
+</bpmn:definitions>

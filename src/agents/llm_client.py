@@ -1,0 +1,70 @@
+"""
+Dual-Mode LLM Client for EventRescue Maestro
+Provides live Gemini API connectivity when GEMINI_API_KEY is available,
+with automated seamless fallback to deterministic synthesis for offline execution.
+"""
+
+import os
+from typing import Callable, Optional
+import urllib.request
+import json
+
+
+class LLMClient:
+    def __init__(self, api_key: Optional[str] = None, model: str = "gemini-1.5-flash"):
+        self.api_key = api_key or os.environ.get("GEMINI_API_KEY")
+        self.model = model
+
+    @property
+    def is_live(self) -> bool:
+        """Returns True if live API credentials are configured."""
+        return bool(self.api_key)
+
+    def invoke(self, system_prompt: str, user_prompt: str) -> str:
+        """
+        Invoke the live LLM API if credentials exist, otherwise raise RuntimeError
+        to allow callers to invoke their deterministic synthesis fallback.
+        """
+        if not self.api_key:
+            raise RuntimeError("GEMINI_API_KEY not configured. Falling back to deterministic synthesizer.")
+
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent?key={self.api_key}"
+        payload = {
+            "system_instruction": {
+                "parts": [{"text": system_prompt}]
+            },
+            "contents": [
+                {
+                    "parts": [{"text": user_prompt}]
+                }
+            ],
+            "generationConfig": {
+                "response_mime_type": "application/json",
+                "temperature": 0.1
+            }
+        }
+
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST"
+        )
+
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            candidates = data.get("candidates", [])
+            if candidates:
+                parts = candidates[0].get("content", {}).get("parts", [])
+                if parts:
+                    return parts[0].get("text", "")
+
+        raise RuntimeError("Empty response received from Gemini API.")
+
+
+def get_default_llm_invoker() -> Optional[Callable[[str, str], str]]:
+    """Return invoker function if GEMINI_API_KEY exists, else None for deterministic mode."""
+    client = LLMClient()
+    if client.is_live:
+        return client.invoke
+    return None

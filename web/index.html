@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventRescue Maestro — Live Operations Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="logo-group">
+        <div class="pulse-indicator"></div>
+        <h1>EventRescue Maestro</h1>
+        <span class="badge badge-primary">UiPath Maestro Automate Challenge</span>
+      </div>
+      <div class="case-meta-group">
+        <div class="meta-pill">
+          <span class="meta-label">EVENT</span>
+          <span class="meta-val" id="event-name">Riverside Summerfest 2026</span>
+        </div>
+        <div class="meta-pill">
+          <span class="meta-label">CASE ID</span>
+          <span class="meta-val highlight" id="case-id">CASE-SUMMERFEST-2026-F75C51</span>
+        </div>
+        <div class="meta-pill">
+          <span class="meta-label">STATE</span>
+          <span class="status-pill status-resolved" id="case-state">Resolved</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <div class="main-grid">
+      <!-- Left Column: Scenario Selector & Live Incident Signals -->
+      <aside class="sidebar card">
+        <div class="panel-header">
+          <h3>🎮 Scenario Controller</h3>
+          <span class="badge" id="scenario-badge">E-01 Showcase</span>
+        </div>
+        <p class="subtitle">Select an evaluation scenario to simulate real-world disruption response:</p>
+        
+        <div class="scenario-buttons">
+          <button class="btn-scenario active" data-scenario="E-01">
+            <strong>E-01: Cascading Showcase</strong>
+            <span>Rain + Flooded Pitch + Checkin Lag (Happy Path)</span>
+          </button>
+          <button class="btn-scenario" data-scenario="E-02">
+            <strong>E-02: Capacity Gate</strong>
+            <span>Crowd 450 into 200-cap Hall (Blocked)</span>
+          </button>
+          <button class="btn-scenario" data-scenario="E-03">
+            <strong>E-03: Accessibility Gate</strong>
+            <span>Relocate to Inaccessible Mezzanine (Blocked)</span>
+          </button>
+          <button class="btn-scenario" data-scenario="E-04">
+            <strong>E-04: Prompt Injection</strong>
+            <span>Adversarial System Override in Vendor SMS</span>
+          </button>
+          <button class="btn-scenario" data-scenario="E-07">
+            <strong>E-07: Transient Retry</strong>
+            <span>Comms Adapter 503 Retry with Idempotency</span>
+          </button>
+          <button class="btn-scenario" data-scenario="E-08">
+            <strong>E-08: Downstream Pause</strong>
+            <span>Schedule Adapter Permanent Fail & Pause</span>
+          </button>
+          <button class="btn-scenario" data-scenario="E-09">
+            <strong>E-09: Hash Tampering Lock</strong>
+            <span>Post-Approval Payload Edit (Invalidation)</span>
+          </button>
+          <button class="btn-scenario" data-scenario="E-10">
+            <strong>E-10: Approval Timeout</strong>
+            <span>Reviewer Timeout & Safe Escalation</span>
+          </button>
+        </div>
+
+        <div class="action-btn-group">
+          <button id="btn-run-simulation" class="btn btn-primary-full">▶️ Run Simulation Step-by-Step</button>
+        </div>
+
+        <div class="panel-header" style="margin-top: 1.5rem;">
+          <h4>📡 Incoming Evidence Stream</h4>
+        </div>
+        <div class="evidence-list" id="evidence-feed">
+          <!-- Dynamic Evidence Pills -->
+        </div>
+      </aside>
+
+      <!-- Center: Festival Venue Map & Visual Action DAG -->
+      <section class="center-stage">
+        <!-- Interactive Venue Map -->
+        <div class="card venue-card">
+          <div class="panel-header">
+            <h3>📍 Riverside Park Interactive Venue Map</h3>
+            <span class="legend">🟢 Normal | 🟡 Relocating | 🔴 Disrupted | 🔵 Active Backup</span>
+          </div>
+          <div class="venue-map" id="venue-map">
+            <div class="zone-box zone-amphi disrupted" id="zone-amphi">
+              <div class="zone-badge">OUTDOOR STAGE</div>
+              <h4>Outdoor Amphitheater</h4>
+              <p>Capacity: 600 | Audience: 450</p>
+              <span class="zone-status-text">⚠️ Heavy Rain Window (14:30)</span>
+            </div>
+            <div class="zone-box zone-lawn disrupted" id="zone-lawn">
+              <div class="zone-badge">FOOD PRECINCT</div>
+              <h4>Riverside Food Lawn</h4>
+              <p>Capacity: 350 | Food Trucks: 2</p>
+              <span class="zone-status-text">🌊 Pitch 03 Flooded & Power Submerged</span>
+            </div>
+            <div class="zone-box zone-hall-a backup" id="zone-hall-a">
+              <div class="zone-badge">PRIMARY RECOVERY</div>
+              <h4>Pavilion Hall A (Indoor)</h4>
+              <p>Capacity: 500 | Full Wheelchair Access</p>
+              <span class="zone-status-text">✅ Verified Safe for Concert Relocation</span>
+            </div>
+            <div class="zone-box zone-hall-b backup" id="zone-hall-b">
+              <div class="zone-badge">COVERED ANNEX</div>
+              <h4>Community Center Hall B</h4>
+              <p>Capacity: 200 | Elevator Access</p>
+              <span class="zone-status-text">⚡ Designated Pitch for Food Truck Move</span>
+            </div>
+            <div class="zone-box zone-east warning" id="zone-east">
+              <div class="zone-badge">TICKET ENTRY</div>
+              <h4>East Gate Concourse</h4>
+              <p>Capacity: 150 | Scanners: 8</p>
+              <span class="zone-status-text">📶 68% Mesh Packet Loss (Offline Mode Active)</span>
+            </div>
+            <div class="zone-box zone-mezzanine disabled" id="zone-mezzanine">
+              <div class="zone-badge">RESTRICTED</div>
+              <h4>Mezzanine Floor C</h4>
+              <p>Capacity: 180 | Zero Disabled Access</p>
+              <span class="zone-status-text">🚫 Prohibited by Accessibility Gate</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Directed Acyclic Graph (DAG) Action Execution Pipeline -->
+        <div class="card dag-card">
+          <div class="panel-header">
+            <h3>⚡ Directed Acyclic Graph (DAG) Recovery Pipeline</h3>
+            <span class="dag-status" id="dag-summary">5 Actions in Prerequisite Sequence</span>
+          </div>
+          <div class="dag-pipeline" id="dag-nodes">
+            <!-- Dynamic DAG Nodes -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: UiPath Action Center Approval & Audit Stream -->
+      <aside class="right-panel card">
+        <div class="panel-header">
+          <h3>👤 UiPath Action Center</h3>
+          <span class="badge badge-accent">Human Gate (FR-08)</span>
+        </div>
+
+        <!-- Simulated Action Center Card -->
+        <div class="action-center-card" id="action-center-card">
+          <div class="ac-header">
+            <span class="ac-title">Event Lead Authorization Required</span>
+            <span class="ac-version">Plan Version: <strong id="ac-plan-version">v1</strong></span>
+          </div>
+          <p class="ac-sub">Review proposed multi-entity moves before external execution:</p>
+
+          <div class="ac-options-view" id="ac-options">
+            <div class="option-pill selected">
+              <strong>Option OPT-1 (Recommended)</strong>
+              <span>Indoor Concert Move + Food Truck Annex Shift + Scanner Offline Mode</span>
+              <div class="tradeoffs-box">
+                <em>Trade-off:</em> Slightly lower acoustic ambiance than open amphitheater.
+              </div>
+            </div>
+          </div>
+
+          <!-- Cryptographic Hash Lock Box -->
+          <div class="hash-lock-box">
+            <div class="hash-header">
+              <span>🔒 SHA-256 Payload Lock:</span>
+              <span class="hash-tag" id="hash-status">HASH MATCHED</span>
+            </div>
+            <code id="ac-payload-hash">9f7d1109f5ede1395e360c8423ef81a4b...</code>
+          </div>
+
+          <!-- Decision Buttons -->
+          <div class="approval-buttons">
+            <button class="btn btn-approve" id="btn-approve">✅ APPROVE & DISPATCH</button>
+            <button class="btn btn-edit" id="btn-edit">✏️ EDIT PLAN (v+1)</button>
+            <button class="btn btn-escalate" id="btn-escalate">⚠️ ESCALATE</button>
+          </div>
+        </div>
+
+        <!-- Audit Event Stream -->
+        <div class="panel-header" style="margin-top: 1.5rem;">
+          <h4>📜 Real-Time Audit Ledger</h4>
+          <button class="btn-mini" id="btn-export-log">Export MD</button>
+        </div>
+        <div class="audit-stream" id="audit-log-stream">
+          <!-- Real-time audit events -->
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

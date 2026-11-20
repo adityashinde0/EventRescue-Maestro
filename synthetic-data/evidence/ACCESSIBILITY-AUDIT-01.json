@@ -1,0 +1,28 @@
+{
+  "evidence_id": "ACCESSIBILITY-AUDIT-01",
+  "evidence_type": "AUDIT_REPORT",
+  "source": "MUNICIPAL_DISABILITY_ACCESS_BOARD",
+  "published_at": "2026-11-05T10:00:00+05:30",
+  "facility_evaluations": {
+    "ZONE-AMPHI-01": {
+      "compliant": true,
+      "features": ["RAMP_ACCESS", "DESIGNATED_WHEELCHAIR_SEATING"],
+      "restrictions": "Open grass slope requires dry conditions; wet grass presents wheel-spin hazard."
+    },
+    "ZONE-HALL-A": {
+      "compliant": true,
+      "features": ["STEP_FREE", "RAMP_ACCESS", "TACTILE_PAVING", "ACCESSIBLE_RESTROOM", "ASSISTED_LISTENING"],
+      "restrictions": "None. Fully compliant for major public assemblies up to 500 occupants."
+    },
+    "ZONE-HALL-B": {
+      "compliant": true,
+      "features": ["STEP_FREE", "ELEVATOR", "ACCESSIBLE_RESTROOM"],
+      "restrictions": "Maximum occupancy limited to 200 persons; narrow double doors require one-way flow if over 150."
+    },
+    "ZONE-MEZZANINE-C": {
+      "compliant": false,
+      "features": [],
+      "restrictions": "Non-compliant for general public or disabled attendees. Spiral stair access only. Strictly prohibited for public relocation or wheelchair users."
+    }
+  }
+}

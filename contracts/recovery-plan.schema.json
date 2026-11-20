@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eventrescue.maestro/schemas/recovery-plan.schema.json",
+  "title": "RecoveryPlan",
+  "description": "Structured output from the Impact and Recovery Planner Agent.",
+  "type": "object",
+  "required": [
+    "case_id",
+    "plan_version",
+    "options",
+    "recommended_option_id",
+    "requires_human_review",
+    "reason_for_review"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "pattern": "^CASE-[A-Z0-9-]+$"
+    },
+    "plan_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "option_id",
+          "title",
+          "rationale",
+          "tradeoffs",
+          "assumptions",
+          "actions"
+        ],
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "pattern": "^OPT-[A-Z0-9_-]+$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 120
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1000
+          },
+          "tradeoffs": {
+            "type": "array",
+            "items": { "type": "string", "maxLength": 300 }
+          },
+          "assumptions": {
+            "type": "array",
+            "items": { "type": "string", "maxLength": 300 }
+          },
+          "actions": {
+            "type": "array",
+            "items": { "$ref": "proposed-action.schema.json" },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "recommended_option_id": {
+      "type": "string",
+      "pattern": "^OPT-[A-Z0-9_-]+$"
+    },
+    "requires_human_review": {
+      "type": "boolean"
+    },
+    "reason_for_review": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 500
+    }
+  },
+  "additionalProperties": false
+}

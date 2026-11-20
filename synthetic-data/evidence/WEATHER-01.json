@@ -1,0 +1,19 @@
+{
+  "evidence_id": "WEATHER-01",
+  "evidence_type": "METEOROLOGICAL_ALERT",
+  "source": "SYNTHETIC_REGIONAL_MET_OFFICE",
+  "published_at": "2026-11-21T13:45:00+05:30",
+  "forecast_target_window": {
+    "start": "2026-11-21T14:30:00+05:30",
+    "end": "2026-11-21T18:00:00+05:30"
+  },
+  "severity": "ORANGE_WARNING",
+  "metrics": {
+    "precipitation_probability": 0.92,
+    "expected_rainfall_mm_per_hr": 28,
+    "wind_gusts_kmh": 65,
+    "lightning_risk": "MODERATE_TO_HIGH"
+  },
+  "affected_geography": "Riverside Park Open-Air Precinct (including Outdoor Amphitheater and Food Lawn)",
+  "advisory_statement": "Torrential rain, squally winds, and waterlogging imminent. Outdoor uncovered structures and stages face severe electrical hazard and structural wind load risks."
+}

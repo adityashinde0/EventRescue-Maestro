@@ -1,0 +1,13 @@
+{
+  "evidence_id": "POLICY-COMMS-01",
+  "evidence_type": "ORGANIZATIONAL_POLICY",
+  "source": "COMMUNITY_EVENT_SAFETY_BOARD",
+  "published_at": "2026-10-01T00:00:00+05:30",
+  "policy_title": "Festival Emergency and Public Notification Protocol",
+  "mandatory_rules": [
+    "No public or attendee communications may be published without explicit approval from the Event Lead or Safety Officer.",
+    "Schedule moves or stage changes require a minimum notice window of 30 minutes prior to scheduled performance time.",
+    "Any indoor relocation must confirm wheelchair accessibility and clear egress pathways before publishing announcement.",
+    "All simulated or real messages must use verified notification templates."
+  ]
+}

@@ -1,0 +1,574 @@
+"""
+Case Manager and Deterministic Orchestration Engine for EventRescue Maestro.
+Coordinates state transitions, enrichment, validation, approval, and execution.
+"""
+
+import datetime
+import json
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+import uuid
+
+from src.agents.evidence_summarizer import EvidenceSummarizerAgent
+from src.agents.recovery_planner import RecoveryPlannerAgent
+from src.approval_gate import ApprovalGate
+from src.audit_logger import AuditLogger
+from src.escalation import EscalationManager, EscalationReason
+from src.incident_report import IncidentReportGenerator
+from src.mock_adapters import MockActionEngine
+from src.validator import Validator
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "synthetic-data"
+
+
+class Case:
+    def __init__(self, case_id: str, correlation_id: str, submission: Dict[str, Any]):
+        self.case_id = case_id
+        self.correlation_id = correlation_id
+        self.submission = submission
+        self.state = "Received"
+        self.plan_version = 1
+        self.event_context: Dict[str, Any] = {}
+        self.evidence_records: Dict[str, Any] = {}
+        self.evidence_summary: Optional[Dict[str, Any]] = None
+        self.active_plan: Optional[Dict[str, Any]] = None
+        self.approval_decision: Optional[Dict[str, Any]] = None
+        self.execution_results: List[Dict[str, Any]] = []
+        self.audit_logger = AuditLogger(case_id, correlation_id)
+        self.stale_evidence: List[str] = []
+        self.feasibility_violations: List[Dict[str, Any]] = []
+        self.escalation_brief: Optional[Dict[str, Any]] = None
+
+
+class CaseManager:
+    def __init__(self, data_dir: Optional[Path] = None):
+        self.data_dir = data_dir or DATA_DIR
+        self.validator = Validator()
+        self.approval_gate = ApprovalGate(self.validator)
+        self.action_engine = MockActionEngine()
+        self.evidence_agent = EvidenceSummarizerAgent(self.validator)
+        self.planner_agent = RecoveryPlannerAgent(self.validator)
+        self.cases: Dict[str, Case] = {}
+        self._dedup_map: Dict[str, str] = {}  # Maps submission_id -> case_id
+
+    def ingest_incident(self, submission: Dict[str, Any]) -> Tuple[bool, Optional[Case], Optional[str]]:
+        """
+        Step 1 & 2: Ingest and normalize incident submission.
+        Includes deduplication check (E-11).
+        """
+        sub_id = submission.get("submission_id")
+        if sub_id in self._dedup_map:
+            existing_case_id = self._dedup_map[sub_id]
+            return True, self.cases[existing_case_id], f"Duplicate submission detected. Linked to existing {existing_case_id}"
+
+        # Validate schema
+        valid, err = self.validator.validate_schema(submission, "incident-submission.schema.json")
+        if not valid:
+            return False, None, err
+
+        case_id = f"CASE-{submission.get('event_id', 'EVT')[4:]}-{uuid.uuid4().hex[:6].upper()}"
+        corr_id = f"CORR-{uuid.uuid4().hex[:10].upper()}"
+        case = Case(case_id, corr_id, submission)
+        self.cases[case_id] = case
+        if sub_id:
+            self._dedup_map[sub_id] = case_id
+
+        case.audit_logger.log(
+            event_type="CASE_CREATED",
+            actor_type="SYSTEM",
+            actor_id="ORCHESTRATOR",
+            from_state=None,
+            to_state="Received",
+            reason="Incident submitted and normalized",
+            details={"submission_id": sub_id, "headline": submission.get("headline")},
+        )
+        return True, case, None
+
+    def enrich_and_validate(
+        self,
+        case: Case,
+        max_evidence_age_hours: float = 24.0,
+        reference_time: Optional[datetime.datetime] = None,
+    ) -> Tuple[bool, Optional[str]]:
+        """
+        Step 3 & 4: Load event context from synthetic fixtures and validate evidence freshness.
+        """
+        old_state = case.state
+
+        # Load events, zones, schedule, vendors
+        with open(self.data_dir / "events.json", "r", encoding="utf-8") as f:
+            events = {e["event_id"]: e for e in json.load(f)}
+        with open(self.data_dir / "venue_zones.json", "r", encoding="utf-8") as f:
+            zones = {z["zone_id"]: z for z in json.load(f)}
+        with open(self.data_dir / "schedule.json", "r", encoding="utf-8") as f:
+            schedule = {s["schedule_item_id"]: s for s in json.load(f)}
+        with open(self.data_dir / "vendors.json", "r", encoding="utf-8") as f:
+            vendors = {v["vendor_id"]: v for v in json.load(f)}
+
+        target_event_id = case.submission.get("event_id")
+        if target_event_id not in events:
+            case.state = "NeedsInformation"
+            case.audit_logger.log(
+                event_type="VALIDATION_FAILED",
+                actor_type="SYSTEM",
+                actor_id="ORCHESTRATOR",
+                from_state=old_state,
+                to_state=case.state,
+                reason=f"Event ID {target_event_id} not found in database",
+            )
+            return False, f"Event {target_event_id} not found"
+
+        case.event_context = {
+            "event": events[target_event_id],
+            "venue_zones": zones,
+            "schedule": schedule,
+            "vendors": vendors,
+        }
+        case.state = "Enriched"
+        case.audit_logger.log(
+            event_type="CONTEXT_ENRICHED",
+            actor_type="SYSTEM",
+            actor_id="ORCHESTRATOR",
+            from_state=old_state,
+            to_state="Enriched",
+            reason="Loaded event, zones, schedule, and vendor entities",
+            input_refs=[target_event_id],
+        )
+
+        # Load and check cited evidence
+        evidence_dir = self.data_dir / "evidence"
+        stale_list = []
+        eff_ref_time = reference_time
+        if eff_ref_time is None and case.submission.get("reported_at"):
+            try:
+                eff_ref_time = datetime.datetime.fromisoformat(case.submission["reported_at"])
+            except Exception:
+                eff_ref_time = None
+
+        for eref in case.submission.get("evidence_refs", []):
+            efile = evidence_dir / f"{eref}.json"
+            if efile.exists():
+                with open(efile, "r", encoding="utf-8") as f:
+                    edata = json.load(f)
+                    case.evidence_records[eref] = edata
+                    is_fresh, msg = self.validator.check_evidence_freshness(
+                        edata, max_age_hours=max_evidence_age_hours, reference_time=eff_ref_time
+                    )
+                    if not is_fresh:
+                        stale_list.append(eref)
+            else:
+                return False, f"Evidence file not found: {eref}"
+
+        case.stale_evidence = stale_list
+        case.state = "Validated"
+        case.audit_logger.log(
+            event_type="VALIDATION_PASSED",
+            actor_type="SYSTEM",
+            actor_id="ORCHESTRATOR",
+            from_state="Enriched",
+            to_state="Validated",
+            reason="All evidence loaded and verified",
+            details={"stale_evidence_count": len(stale_list), "stale_refs": stale_list},
+        )
+        return True, None
+
+    def run_evidence_summarizer(
+        self,
+        case: Case,
+        llm_invoker: Optional[Any] = None,
+    ) -> Tuple[bool, Optional[Dict[str, Any]], Optional[str]]:
+        """
+        Step 5: Invoke Evidence Summarizer Agent to produce a structured factual synthesis.
+        """
+        old_state = case.state
+        ok, summary, err = self.evidence_agent.run(
+            case_id=case.case_id,
+            submission=case.submission,
+            evidence_records=case.evidence_records,
+            llm_invoker=llm_invoker,
+        )
+
+        if not ok:
+            case.audit_logger.log(
+                event_type="VALIDATION_FAILED",
+                actor_type="AGENT",
+                actor_id="EVIDENCE_SUMMARIZER",
+                from_state=old_state,
+                to_state=old_state,
+                reason=f"Evidence summarization failed: {err}",
+            )
+            return False, None, err
+
+        case.evidence_summary = summary
+        case.state = "Analyzed"
+        case.audit_logger.log(
+            event_type="EVIDENCE_SUMMARIZED",
+            actor_type="AGENT",
+            actor_id="EVIDENCE_SUMMARIZER",
+            from_state=old_state,
+            to_state="Analyzed",
+            reason=f"Summarized {len(summary.get('facts', []))} facts across {len(summary.get('affected_entity_ids', []))} affected entities",
+            output_ref="evidence_summary",
+            details=summary,
+        )
+        return True, summary, None
+
+    def run_recovery_planner(
+        self,
+        case: Case,
+        llm_invoker: Optional[Any] = None,
+    ) -> Tuple[bool, Optional[Dict[str, Any]], Optional[str]]:
+        """
+        Step 6 & 7: Invoke Recovery Planner Agent and automatically run feasibility checks.
+        """
+        if not case.evidence_summary:
+            # If summarizer wasn't run, run it first
+            ok, _, err = self.run_evidence_summarizer(case, llm_invoker=llm_invoker)
+            if not ok:
+                return False, None, f"Cannot plan without evidence summary: {err}"
+
+        old_state = case.state
+        ok, plan, err = self.planner_agent.run(
+            case_id=case.case_id,
+            plan_version=case.plan_version,
+            evidence_summary=case.evidence_summary,
+            event_context=case.event_context,
+            llm_invoker=llm_invoker,
+        )
+
+        if not ok:
+            case.audit_logger.log(
+                event_type="FEASIBILITY_CHECK_FAILED",
+                actor_type="AGENT",
+                actor_id="RECOVERY_PLANNER",
+                from_state=old_state,
+                to_state=old_state,
+                reason=f"Recovery planning failed: {err}",
+            )
+            return False, None, err
+
+        case.audit_logger.log(
+            event_type="OPTIONS_GENERATED",
+            actor_type="AGENT",
+            actor_id="RECOVERY_PLANNER",
+            from_state=old_state,
+            to_state=old_state,
+            reason=f"Generated {len(plan.get('options', []))} candidate recovery option(s)",
+            output_ref="active_plan",
+            details={"options_count": len(plan.get("options", []))},
+        )
+
+        # Automatically check feasibility against deterministic gates
+        passed, violations = self.check_plan_feasibility(case, plan)
+        if not passed:
+            return False, plan, f"Feasibility gate rejected plan with {len(violations)} violations"
+
+        return True, plan, None
+
+    def check_plan_feasibility(self, case: Case, plan: Dict[str, Any]) -> Tuple[bool, List[Dict[str, Any]]]:
+        """
+        Step 8: Deterministic feasibility gate (capacity, accessibility, DAG).
+        """
+        old_state = case.state
+
+        # Validate schema
+        valid, err = self.validator.validate_schema(plan, "recovery-plan.schema.json")
+        if not valid:
+            case.audit_logger.log(
+                event_type="FEASIBILITY_CHECK_FAILED",
+                actor_type="SYSTEM",
+                actor_id="FEASIBILITY_GATE",
+                from_state=old_state,
+                to_state=old_state,
+                reason=f"Plan schema invalid: {err}",
+            )
+            return False, [{"blocking_rule": "INVALID_SCHEMA", "details": err}]
+
+        passed, violations = self.validator.validate_plan_feasibility(
+            plan=plan,
+            venue_zones=case.event_context["venue_zones"],
+            schedule_items=case.event_context["schedule"],
+        )
+
+        case.active_plan = plan
+        case.feasibility_violations = violations
+
+        if passed:
+            case.state = "PlanReady"
+            case.audit_logger.log(
+                event_type="FEASIBILITY_CHECK_PASSED",
+                actor_type="SYSTEM",
+                actor_id="FEASIBILITY_GATE",
+                from_state=old_state,
+                to_state="PlanReady",
+                reason="All options meet capacity, accessibility, and DAG dependency requirements",
+            )
+            return True, []
+        else:
+            case.audit_logger.log(
+                event_type="FEASIBILITY_CHECK_FAILED",
+                actor_type="SYSTEM",
+                actor_id="FEASIBILITY_GATE",
+                from_state=old_state,
+                to_state=old_state,
+                reason=f"Feasibility gate blocked {len(violations)} rule violations",
+                details={"violations": violations},
+            )
+            return False, violations
+
+    def authorize_and_approve(
+        self,
+        case: Case,
+        approval_decision: Dict[str, Any],
+    ) -> Tuple[bool, Optional[str]]:
+        """
+        Step 9 & 10: Human approval gate verification with version and hash checks.
+        """
+        if not case.active_plan:
+            return False, "No active plan found for this case"
+
+        selected_opt_id = approval_decision.get("selected_option_id")
+        matching_opt = next(
+            (o for o in case.active_plan.get("options", []) if o.get("option_id") == selected_opt_id),
+            None,
+        )
+        if not matching_opt:
+            return False, f"Selected option '{selected_opt_id}' not found in plan"
+
+        case.state = "AwaitingApproval"
+        is_valid, err = self.approval_gate.verify_approval(
+            approval_decision=approval_decision,
+            selected_option=matching_opt,
+            current_plan_version=case.plan_version,
+        )
+
+        if not is_valid:
+            case.audit_logger.log(
+                event_type="APPROVAL_DECIDED",
+                actor_type="HUMAN",
+                actor_id=approval_decision.get("reviewer_name", "UNKNOWN"),
+                from_state="AwaitingApproval",
+                to_state=case.state,
+                reason=f"Approval verification rejected: {err}",
+                details={"decision": approval_decision.get("decision"), "error": err},
+            )
+            return False, err
+
+        case.approval_decision = approval_decision
+        case.state = "Approved"
+        case.audit_logger.log(
+            event_type="APPROVAL_DECIDED",
+            actor_type="HUMAN",
+            actor_id=approval_decision.get("reviewer_name", "EVENT_LEAD"),
+            from_state="AwaitingApproval",
+            to_state="Approved",
+            reason=f"Option {selected_opt_id} authorized for execution",
+            details={"approved_actions": approval_decision.get("approved_action_ids")},
+        )
+        return True, None
+
+    def execute_plan(self, case: Case) -> Tuple[bool, List[Dict[str, Any]]]:
+        """
+        Step 11 & 12: Execute approved actions through mock action adapters in DAG order.
+        """
+        if case.state != "Approved":
+            raise ValueError(f"Cannot execute plan in state '{case.state}'. Case must be 'Approved'.")
+
+        case.state = "Executing"
+        selected_opt_id = case.approval_decision["selected_option_id"]
+        matching_opt = next(
+            o for o in case.active_plan["options"] if o["option_id"] == selected_opt_id
+        )
+
+        approved_ids = set(case.approval_decision.get("approved_action_ids", []))
+        actions_to_run = [a for a in matching_opt["actions"] if a["action_id"] in approved_ids]
+
+        def audit_cb(event_type: str, actor_type: str, actor_id: str, reason: str, details: Dict[str, Any]):
+            case.audit_logger.log(
+                event_type=event_type,
+                actor_type=actor_type,
+                actor_id=actor_id,
+                from_state=case.state,
+                to_state=case.state,
+                reason=reason,
+                details=details,
+            )
+
+        all_success, results = self.action_engine.execute_plan(
+            actions=actions_to_run,
+            case_id=case.case_id,
+            plan_version=case.plan_version,
+            audit_callback=audit_cb,
+        )
+
+        case.execution_results = results
+        old_state = case.state
+
+        if all_success:
+            case.state = "Resolved"
+            case.audit_logger.log(
+                event_type="CASE_RESOLVED",
+                actor_type="SYSTEM",
+                actor_id="ORCHESTRATOR",
+                from_state=old_state,
+                to_state="Resolved",
+                reason="All approved recovery actions completed successfully",
+                details={"executed_actions_count": len(results)},
+            )
+        else:
+            # Check if any action was permanent failure
+            has_permanent_fail = any(r["status"] == "PERMANENT_FAILURE" for r in results)
+            if has_permanent_fail:
+                case.state = "Escalated"
+                case.audit_logger.log(
+                    event_type="CASE_ESCALATED",
+                    actor_type="SYSTEM",
+                    actor_id="ORCHESTRATOR",
+                    from_state=old_state,
+                    to_state="Escalated",
+                    reason="Downstream action failed permanently; escalated for manual operational intervention",
+                    details={"results": results},
+                )
+            else:
+                case.state = "PartiallyResolved"
+
+        return all_success, results
+
+    def generate_incident_summary(self, case: Case) -> Dict[str, Any]:
+        """
+        Step 13: Generate a comprehensive final audit summary.
+        """
+        completed = [r["action_id"] for r in case.execution_results if r["status"] == "SUCCESS"]
+        failed = [r["action_id"] for r in case.execution_results if r["status"] == "PERMANENT_FAILURE"]
+        skipped = [r["action_id"] for r in case.execution_results if r["status"] == "SKIPPED_UPSTREAM_FAILED"]
+
+        return {
+            "case_id": case.case_id,
+            "correlation_id": case.correlation_id,
+            "final_state": case.state,
+            "plan_version": case.plan_version,
+            "selected_option_id": case.approval_decision.get("selected_option_id") if case.approval_decision else None,
+            "reviewer": case.approval_decision.get("reviewer_name") if case.approval_decision else None,
+            "completed_actions": completed,
+            "failed_actions": failed,
+            "skipped_actions": skipped,
+            "total_audit_events": len(case.audit_logger.get_events()),
+            "stale_evidence_warnings": case.stale_evidence,
+        }
+
+    def edit_and_resubmit_plan(
+        self,
+        case: Case,
+        updated_plan: Dict[str, Any],
+        reviewer_comments: str = "Plan edited by operator; resubmitted for revalidation.",
+    ) -> Tuple[bool, Optional[str]]:
+        """
+        Step 9 (Branch): Human edits the plan. Bumps plan_version, invalidates prior approval, and revalidates feasibility.
+        """
+        old_state = case.state
+        case.plan_version += 1
+        updated_plan["plan_version"] = case.plan_version
+        case.approval_decision = None  # Invalidate prior approval
+
+        case.audit_logger.log(
+            event_type="APPROVAL_DECIDED",
+            actor_type="HUMAN",
+            actor_id="OPERATIONS_REVIEWER",
+            from_state=old_state,
+            to_state="PlanReady",
+            reason=f"Plan edited; bumped to version {case.plan_version}. Previous approvals invalidated.",
+            details={"new_version": case.plan_version, "comments": reviewer_comments},
+        )
+
+        passed, violations = self.check_plan_feasibility(case, updated_plan)
+        if not passed:
+            return False, f"Edited plan failed feasibility with {len(violations)} violations."
+
+        return True, None
+
+    def handle_approval_timeout(
+        self,
+        case: Case,
+        timeout_seconds: int = 900,
+    ) -> Dict[str, Any]:
+        """
+        Scenario E-10: Reviewer approval times out.
+        Transitions state to Escalated; prevents unapproved action execution.
+        """
+        old_state = case.state
+        case.state = "Escalated"
+
+        brief = EscalationManager.create_brief(
+            case_id=case.case_id,
+            correlation_id=case.correlation_id,
+            reason=EscalationReason.APPROVAL_TIMEOUT,
+            severity=case.submission.get("severity", "HIGH"),
+            failed_step="HUMAN_APPROVAL_GATE",
+            details={
+                "timeout_seconds": timeout_seconds,
+                "pending_option_id": case.active_plan.get("recommended_option_id") if case.active_plan else None,
+                "message": f"Reviewer approval window ({timeout_seconds}s) exceeded without decision.",
+            },
+        )
+        case.escalation_brief = brief
+
+        case.audit_logger.log(
+            event_type="CASE_ESCALATED",
+            actor_type="SYSTEM",
+            actor_id="ORCHESTRATOR",
+            from_state=old_state,
+            to_state="Escalated",
+            reason=f"Approval task timed out after {timeout_seconds}s. Safe operational escalation triggered.",
+            details=brief,
+        )
+        return brief
+
+    def escalate_case(
+        self,
+        case: Case,
+        reason: str,
+        failed_step: str,
+        details: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Formal escalation path for failures, capacity/access deadlocks, or manual escalation requests.
+        """
+        old_state = case.state
+        case.state = "Escalated"
+
+        brief = EscalationManager.create_brief(
+            case_id=case.case_id,
+            correlation_id=case.correlation_id,
+            reason=reason,
+            severity=case.submission.get("severity", "HIGH"),
+            failed_step=failed_step,
+            details=details,
+        )
+        case.escalation_brief = brief
+
+        case.audit_logger.log(
+            event_type="CASE_ESCALATED",
+            actor_type="SYSTEM",
+            actor_id="ORCHESTRATOR",
+            from_state=old_state,
+            to_state="Escalated",
+            reason=f"Formal escalation triggered: {reason}",
+            details=brief,
+        )
+        return brief
+
+    def render_review_screen(self, case: Case) -> str:
+        """Render presentation markdown for the human approval UI."""
+        return IncidentReportGenerator.render_review_screen(case)
+
+    def export_post_mortem_artifact(self, case: Case, target_dir: Optional[Path] = None) -> Path:
+        """Generate and save the formal post-mortem incident report."""
+        reports_dir = target_dir or (Path(__file__).resolve().parent.parent / "reports")
+        reports_dir.mkdir(parents=True, exist_ok=True)
+        report_path = reports_dir / f"POST_MORTEM_{case.case_id}.md"
+
+        content = IncidentReportGenerator.render_post_mortem_report(case)
+        with open(report_path, "w", encoding="utf-8") as f:
+            f.write(content)
+
+        return report_path

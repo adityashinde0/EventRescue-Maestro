@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eventrescue.maestro/schemas/case-audit-trail.schema.json",
+  "title": "CaseAuditTrail",
+  "description": "Log record for any state transition, validation, agent invocation, human action, or adapter execution in the case lifecycle.",
+  "type": "object",
+  "required": [
+    "audit_id",
+    "case_id",
+    "correlation_id",
+    "timestamp",
+    "actor_type",
+    "actor_id",
+    "event_type",
+    "from_state",
+    "to_state",
+    "details"
+  ],
+  "properties": {
+    "audit_id": {
+      "type": "string",
+      "pattern": "^AUD-[A-Z0-9_-]{4,24}$"
+    },
+    "case_id": {
+      "type": "string",
+      "pattern": "^CASE-[A-Z0-9-]+$"
+    },
+    "correlation_id": {
+      "type": "string",
+      "pattern": "^CORR-[A-Z0-9_-]{4,36}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "actor_type": {
+      "type": "string",
+      "enum": ["SYSTEM", "AGENT", "HUMAN", "ADAPTER"]
+    },
+    "actor_id": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "CASE_CREATED",
+        "CONTEXT_ENRICHED",
+        "VALIDATION_PASSED",
+        "VALIDATION_FAILED",
+        "EVIDENCE_SUMMARIZED",
+        "OPTIONS_GENERATED",
+        "FEASIBILITY_CHECK_PASSED",
+        "FEASIBILITY_CHECK_FAILED",
+        "APPROVAL_REQUESTED",
+        "APPROVAL_DECIDED",
+        "ACTION_DISPATCHED",
+        "ACTION_RETRYING",
+        "ACTION_COMPLETED",
+        "ACTION_FAILED",
+        "CASE_RESOLVED",
+        "CASE_ESCALATED"
+      ]
+    },
+    "from_state": {
+      "type": ["string", "null"]
+    },
+    "to_state": {
+      "type": "string"
+    },
+    "input_refs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "output_ref": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "details": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

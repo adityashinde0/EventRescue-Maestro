@@ -1,0 +1,95 @@
+[
+  {
+    "zone_id": "ZONE-AMPHI-01",
+    "venue_id": "VENUE-RIVERSIDE-PARK",
+    "name": "Main Outdoor Amphitheater",
+    "indoor_outdoor": "OUTDOOR",
+    "capacity": 600,
+    "accessibility_features": [
+      "RAMP_ACCESS",
+      "DESIGNATED_WHEELCHAIR_SEATING",
+      "ASSISTED_LISTENING"
+    ],
+    "allowed_uses": ["PERFORMANCES", "CEREMONIES", "STAGE_SHOWS"],
+    "power_supplies": ["63A_3PHASE", "32A_SINGLE"],
+    "status": "ACTIVE",
+    "source_ref": "VENUE-SPEC-2026-V1"
+  },
+  {
+    "zone_id": "ZONE-LAWN-01",
+    "venue_id": "VENUE-RIVERSIDE-PARK",
+    "name": "Riverside Food & Vendor Lawn",
+    "indoor_outdoor": "OUTDOOR",
+    "capacity": 350,
+    "accessibility_features": [
+      "GRASS_TERRAIN",
+      "ASSISTED_PATHWAY",
+      "ACCESSIBLE_RESTROOM_ADJACENT"
+    ],
+    "allowed_uses": ["FOOD_TRUCKS", "VENDORS", "PICNIC"],
+    "power_supplies": ["32A_3PHASE", "16A_SINGLE"],
+    "status": "ACTIVE",
+    "source_ref": "VENUE-SPEC-2026-V1"
+  },
+  {
+    "zone_id": "ZONE-HALL-A",
+    "venue_id": "VENUE-RIVERSIDE-PARK",
+    "name": "Pavilion Hall A",
+    "indoor_outdoor": "INDOOR",
+    "capacity": 500,
+    "accessibility_features": [
+      "STEP_FREE",
+      "RAMP_ACCESS",
+      "TACTILE_PAVING",
+      "ACCESSIBLE_RESTROOM",
+      "ASSISTED_LISTENING"
+    ],
+    "allowed_uses": ["PERFORMANCES", "EXHIBITS", "RECEPTIONS", "BACKUP_STAGE"],
+    "power_supplies": ["63A_3PHASE", "32A_3PHASE", "16A_SINGLE"],
+    "status": "ACTIVE",
+    "source_ref": "VENUE-SPEC-2026-V1"
+  },
+  {
+    "zone_id": "ZONE-HALL-B",
+    "venue_id": "VENUE-RIVERSIDE-PARK",
+    "name": "Community Center Annex Hall B",
+    "indoor_outdoor": "INDOOR",
+    "capacity": 200,
+    "accessibility_features": [
+      "STEP_FREE",
+      "ELEVATOR",
+      "ACCESSIBLE_RESTROOM"
+    ],
+    "allowed_uses": ["WORKSHOPS", "BACKUP_FOOD_STALLS", "SEMINARS"],
+    "power_supplies": ["32A_3PHASE", "16A_SINGLE"],
+    "status": "ACTIVE",
+    "source_ref": "VENUE-SPEC-2026-V1"
+  },
+  {
+    "zone_id": "ZONE-CONCOURSE-EAST",
+    "venue_id": "VENUE-RIVERSIDE-PARK",
+    "name": "East Gate Concourse",
+    "indoor_outdoor": "COVERED_OUTDOOR",
+    "capacity": 150,
+    "accessibility_features": [
+      "STEP_FREE",
+      "WIDE_GATES"
+    ],
+    "allowed_uses": ["CHECKIN", "TICKETING", "INFORMATION"],
+    "power_supplies": ["16A_SINGLE"],
+    "status": "ACTIVE",
+    "source_ref": "VENUE-SPEC-2026-V1"
+  },
+  {
+    "zone_id": "ZONE-MEZZANINE-C",
+    "venue_id": "VENUE-RIVERSIDE-PARK",
+    "name": "Upper Mezzanine Lounge C",
+    "indoor_outdoor": "INDOOR",
+    "capacity": 180,
+    "accessibility_features": [],
+    "allowed_uses": ["STAFF_STORAGE", "VIP_LOUNGE"],
+    "power_supplies": ["16A_SINGLE"],
+    "status": "ACTIVE",
+    "source_ref": "VENUE-SPEC-2026-V1"
+  }
+]

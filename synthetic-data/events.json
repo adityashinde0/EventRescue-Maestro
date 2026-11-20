@@ -1,0 +1,15 @@
+[
+  {
+    "event_id": "EVT-SUMMERFEST-2026",
+    "name": "Riverside Summerfest 2026",
+    "event_date": "2026-11-21",
+    "timezone": "Asia/Kolkata",
+    "venue_id": "VENUE-RIVERSIDE-PARK",
+    "organizer_role": "EVENT_LEAD",
+    "organizer_name": "Priya Sharma (Synthetic)",
+    "attendee_count_estimate": 450,
+    "communications_policy_id": "POLICY-COMMS-01",
+    "status": "ACTIVE",
+    "created_at": "2026-11-10T09:00:00+05:30"
+  }
+]

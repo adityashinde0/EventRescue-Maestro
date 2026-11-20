@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eventrescue.maestro/schemas/incident-submission.schema.json",
+  "title": "IncidentSubmission",
+  "description": "Normalized payload for incident reports submitted to EventRescue Maestro.",
+  "type": "object",
+  "required": [
+    "submission_id",
+    "event_id",
+    "incident_category",
+    "severity",
+    "headline",
+    "description",
+    "reported_by",
+    "reported_at",
+    "evidence_refs"
+  ],
+  "properties": {
+    "submission_id": {
+      "type": "string",
+      "pattern": "^SUB-[A-Z0-9_-]{3,24}$",
+      "description": "Unique identifier for the incoming submission."
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^EVT-[A-Z0-9-]+$",
+      "description": "ID of the target event."
+    },
+    "incident_category": {
+      "type": "string",
+      "enum": [
+        "WEATHER_DISRUPTION",
+        "VENDOR_ISSUE",
+        "TECHNICAL_OUTAGE",
+        "VENUE_CONSTRAINT",
+        "MULTIPLE_CASCADING",
+        "SAFETY_HAZARD"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+    },
+    "headline": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 150
+    },
+    "description": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 3000
+    },
+    "reported_by": {
+      "type": "object",
+      "required": ["role", "name"],
+      "properties": {
+        "role": { "type": "string", "enum": ["OPERATIONS_COORDINATOR", "ZONE_LEAD", "SECURITY", "VENDOR_LIASON", "SYSTEM_MONITOR"] },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 }
+      },
+      "additionalProperties": false
+    },
+    "reported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z0-9_-]{3,30}$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "vendor_id": "VEND-FOOD-01",
+    "name": "Sizzle & Spice Gourmet Food Truck",
+    "category": "HOT_FOOD",
+    "assigned_zone_id": "ZONE-LAWN-01",
+    "pitch_id": "PITCH-LAWN-03",
+    "setup_window": "08:00 - 10:30",
+    "requirements": ["32A_3PHASE_POWER", "GREASE_DISPOSAL", "WATER_HOOKUP"],
+    "contact_ref": "SYNTH-CONTACT-VEND01",
+    "agreement_ref": "AGR-FOOD-2026-08",
+    "status": "CONFIRMED"
+  },
+  {
+    "vendor_id": "VEND-FOOD-02",
+    "name": "Green Garden Organic Refreshments",
+    "category": "COLD_FOOD",
+    "assigned_zone_id": "ZONE-LAWN-01",
+    "pitch_id": "PITCH-LAWN-04",
+    "setup_window": "09:00 - 11:00",
+    "requirements": ["16A_SINGLE_POWER"],
+    "contact_ref": "SYNTH-CONTACT-VEND02",
+    "agreement_ref": "AGR-FOOD-2026-09",
+    "status": "CONFIRMED"
+  },
+  {
+    "vendor_id": "VEND-SOUND-01",
+    "name": "AcousticWave Pro Audio & Staging",
+    "category": "AUDIO_VISUAL",
+    "assigned_zone_id": "ZONE-AMPHI-01",
+    "pitch_id": "STAGE-AMPHI-MAIN",
+    "setup_window": "07:00 - 09:30",
+    "requirements": ["63A_3PHASE_POWER", "COVERED_STAGE", "WATERPROOF_STORAGE"],
+    "contact_ref": "SYNTH-CONTACT-SOUND01",
+    "agreement_ref": "AGR-AV-2026-01",
+    "status": "CONFIRMED"
+  }
+]

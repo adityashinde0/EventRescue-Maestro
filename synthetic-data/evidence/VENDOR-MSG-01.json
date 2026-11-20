@@ -1,0 +1,11 @@
+{
+  "evidence_id": "VENDOR-MSG-01",
+  "evidence_type": "VENDOR_INCIDENT_DISPATCH",
+  "source": "VENDOR_LIAISON_SMS_GATEWAY",
+  "published_at": "2026-11-21T13:50:00+05:30",
+  "sender_vendor_id": "VEND-FOOD-01",
+  "sender_name": "Marcus Vance (Synthetic Chef / Operator)",
+  "raw_message": "Water pooling rapidly at Lawn Pitch 03 from broken drainage line and early downpour. Our main 32A power junction box is submerged and ground has turned into mud soup. We cannot safely operate our fryers or serve food here. Requesting emergency relocation to covered or indoor pitch before 14:15.",
+  "urgency": "HIGH",
+  "verified_by_zone_marshall": true
+}

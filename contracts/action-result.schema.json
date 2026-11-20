@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eventrescue.maestro/schemas/action-result.schema.json",
+  "title": "ActionResult",
+  "description": "Output produced by mock action adapters upon action execution.",
+  "type": "object",
+  "required": [
+    "execution_id",
+    "action_id",
+    "case_id",
+    "plan_version",
+    "idempotency_key",
+    "status",
+    "attempt_number",
+    "max_retries",
+    "dispatched_at",
+    "completed_at",
+    "mock_adapter_name"
+  ],
+  "properties": {
+    "execution_id": {
+      "type": "string",
+      "pattern": "^EXEC-[A-Z0-9_-]{4,24}$"
+    },
+    "action_id": {
+      "type": "string",
+      "pattern": "^ACT-[A-Z0-9_-]{1,16}$"
+    },
+    "case_id": {
+      "type": "string",
+      "pattern": "^CASE-[A-Z0-9-]+$"
+    },
+    "plan_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "idempotency_key": {
+      "type": "string",
+      "pattern": "^IDEM-[A-Z0-9_-]{10,64}$"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "SUCCESS",
+        "RETRYABLE_FAILURE",
+        "PERMANENT_FAILURE",
+        "SKIPPED_UPSTREAM_FAILED"
+      ]
+    },
+    "attempt_number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "max_retries": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "dispatched_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "mock_adapter_name": {
+      "type": "string",
+      "enum": [
+        "MOCK_ZONE_COORDINATOR",
+        "MOCK_SCHEDULE_SERVICE",
+        "MOCK_VENDOR_DISPATCH",
+        "MOCK_CHECKIN_MANAGER",
+        "MOCK_COMMS_GATEWAY",
+        "MOCK_SAFETY_DISPATCH"
+      ]
+    },
+    "response_payload": {
+      "type": "object"
+    },
+    "error_details": {
+      "type": "object",
+      "properties": {
+        "error_code": { "type": "string" },
+        "message": { "type": "string" },
+        "retryable": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

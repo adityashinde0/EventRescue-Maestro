@@ -1,0 +1,18 @@
+{
+  "evidence_id": "WEATHER-STALE-05",
+  "evidence_type": "METEOROLOGICAL_ALERT",
+  "source": "SYNTHETIC_REGIONAL_MET_OFFICE",
+  "published_at": "2026-11-19T06:00:00+05:30",
+  "forecast_target_window": {
+    "start": "2026-11-19T12:00:00+05:30",
+    "end": "2026-11-19T18:00:00+05:30"
+  },
+  "severity": "YELLOW_ADVISORY",
+  "metrics": {
+    "precipitation_probability": 0.40,
+    "expected_rainfall_mm_per_hr": 5,
+    "wind_gusts_kmh": 20
+  },
+  "affected_geography": "Riverside County",
+  "advisory_statement": "Light passing showers possible across the county."
+}

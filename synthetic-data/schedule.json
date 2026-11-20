@@ -1,0 +1,62 @@
+[
+  {
+    "schedule_item_id": "SLOT-01",
+    "event_id": "EVT-SUMMERFEST-2026",
+    "title": "Opening Ceremony and Welcome Address",
+    "start_at": "2026-11-21T10:00:00+05:30",
+    "end_at": "2026-11-21T11:00:00+05:30",
+    "zone_id": "ZONE-AMPHI-01",
+    "vendor_ids": ["VEND-SOUND-01"],
+    "audience_estimate": 350,
+    "status": "SCHEDULED",
+    "source_ref": "SCHED-PLAN-2026-FINAL"
+  },
+  {
+    "schedule_item_id": "SLOT-02",
+    "event_id": "EVT-SUMMERFEST-2026",
+    "title": "Acoustic Folk Ensemble",
+    "start_at": "2026-11-21T11:30:00+05:30",
+    "end_at": "2026-11-21T13:00:00+05:30",
+    "zone_id": "ZONE-AMPHI-01",
+    "vendor_ids": ["VEND-SOUND-01"],
+    "audience_estimate": 400,
+    "status": "SCHEDULED",
+    "source_ref": "SCHED-PLAN-2026-FINAL"
+  },
+  {
+    "schedule_item_id": "SLOT-03",
+    "event_id": "EVT-SUMMERFEST-2026",
+    "title": "Community Flavors Food Fair",
+    "start_at": "2026-11-21T12:00:00+05:30",
+    "end_at": "2026-11-21T18:00:00+05:30",
+    "zone_id": "ZONE-LAWN-01",
+    "vendor_ids": ["VEND-FOOD-01", "VEND-FOOD-02"],
+    "audience_estimate": 300,
+    "status": "SCHEDULED",
+    "source_ref": "SCHED-PLAN-2026-FINAL"
+  },
+  {
+    "schedule_item_id": "SLOT-04",
+    "event_id": "EVT-SUMMERFEST-2026",
+    "title": "Headliner Performance: The Neon Strings",
+    "start_at": "2026-11-21T15:00:00+05:30",
+    "end_at": "2026-11-21T17:30:00+05:30",
+    "zone_id": "ZONE-AMPHI-01",
+    "vendor_ids": ["VEND-SOUND-01"],
+    "audience_estimate": 450,
+    "status": "SCHEDULED",
+    "source_ref": "SCHED-PLAN-2026-FINAL"
+  },
+  {
+    "schedule_item_id": "SLOT-05",
+    "event_id": "EVT-SUMMERFEST-2026",
+    "title": "Youth STEM and Robotics Interactive Booths",
+    "start_at": "2026-11-21T11:00:00+05:30",
+    "end_at": "2026-11-21T17:00:00+05:30",
+    "zone_id": "ZONE-HALL-B",
+    "vendor_ids": [],
+    "audience_estimate": 120,
+    "status": "SCHEDULED",
+    "source_ref": "SCHED-PLAN-2026-FINAL"
+  }
+]

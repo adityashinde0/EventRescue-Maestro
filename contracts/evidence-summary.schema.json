@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eventrescue.maestro/schemas/evidence-summary.schema.json",
+  "title": "EvidenceSummary",
+  "description": "Structured output from the Evidence Summarizer Agent.",
+  "type": "object",
+  "required": [
+    "case_id",
+    "summary",
+    "facts",
+    "uncertainties",
+    "affected_entity_ids",
+    "safety_or_accessibility_flags",
+    "missing_information"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "pattern": "^CASE-[A-Z0-9-]+$"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 2000,
+      "description": "Executive summary of the situation based strictly on cited evidence."
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["statement", "evidence_refs", "confidence"],
+        "properties": {
+          "statement": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[A-Z0-9_-]{3,30}$" },
+            "minItems": 1
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["question", "needed_from"],
+        "properties": {
+          "question": { "type": "string", "minLength": 5, "maxLength": 300 },
+          "needed_from": { "type": "string", "minLength": 3, "maxLength": 100 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "affected_entity_ids": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[A-Z0-9_-]{3,30}$" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "safety_or_accessibility_flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "SLIP_AND_FALL_RISK",
+          "ELECTRICAL_HAZARD",
+          "WHEELCHAIR_ACCESS_BARRIER",
+          "EVACUATION_ROUTE_IMPACT",
+          "OVERCROWDING_RISK",
+          "COMMUNICATION_DELAY"
+        ]
+      }
+    },
+    "missing_information": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 200 }
+    }
+  },
+  "additionalProperties": false
+}

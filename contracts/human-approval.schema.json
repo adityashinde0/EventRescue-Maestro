@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://eventrescue.maestro/schemas/human-approval.schema.json",
+  "title": "HumanApprovalDecision",
+  "description": "Human authorization record gating consequential action dispatch in EventRescue Maestro.",
+  "type": "object",
+  "required": [
+    "approval_id",
+    "case_id",
+    "plan_version",
+    "selected_option_id",
+    "reviewer_role",
+    "reviewer_name",
+    "decision",
+    "approved_action_ids",
+    "payload_hash",
+    "comments",
+    "decided_at"
+  ],
+  "properties": {
+    "approval_id": {
+      "type": "string",
+      "pattern": "^APP-[A-Z0-9_-]{4,36}$"
+    },
+    "case_id": {
+      "type": "string",
+      "pattern": "^CASE-[A-Z0-9-]+$"
+    },
+    "plan_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "selected_option_id": {
+      "type": "string",
+      "pattern": "^OPT-[A-Z0-9_-]+$"
+    },
+    "reviewer_role": {
+      "type": "string",
+      "enum": ["EVENT_LEAD", "SAFETY_OFFICER", "ACCESSIBILITY_REVIEWER", "OPERATIONS_COORDINATOR"]
+    },
+    "reviewer_name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "APPROVE",
+        "EDIT_AND_RESUBMIT",
+        "REJECT",
+        "REQUEST_INFORMATION",
+        "ESCALATE"
+      ]
+    },
+    "approved_action_ids": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^ACT-[A-Z0-9_-]{1,16}$" }
+    },
+    "payload_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 hash of the exact approved option and payload dictionary."
+    },
+    "comments": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "decided_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

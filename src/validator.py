@@ -1,0 +1,235 @@
+"""
+Deterministic Validation and Feasibility Gate for EventRescue Maestro
+Validates schemas, evidence freshness, entity cross-references, capacity, accessibility, and DAG acyclicity.
+"""
+
+import datetime
+import json
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+import jsonschema
+from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
+
+SCHEMAS_DIR = Path(__file__).resolve().parent.parent / "contracts"
+
+
+STATIC_EVIDENCE_TYPES = {
+    "ORGANIZATIONAL_POLICY",
+    "AUDIT_REPORT",
+    "VENUE_SPECIFICATION",
+    "CONTRACTUAL_AGREEMENT",
+}
+
+
+class ValidationError(Exception):
+    pass
+
+
+class Validator:
+    def __init__(self, schemas_dir: Optional[Path] = None):
+        self.schemas_dir = schemas_dir or SCHEMAS_DIR
+        self._schemas: Dict[str, Dict[str, Any]] = {}
+        self._registry: Registry = Registry()
+        self._validators: Dict[str, Draft202012Validator] = {}
+        self._load_schemas()
+
+    def _load_schemas(self):
+        for s_file in self.schemas_dir.glob("*.json"):
+            with open(s_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                self._schemas[s_file.name] = data
+                res = Resource.from_contents(data)
+                self._registry = self._registry.with_resource(uri=s_file.name, resource=res)
+                if "$id" in data:
+                    self._registry = self._registry.with_resource(uri=data["$id"], resource=res)
+
+        for s_name, s_data in self._schemas.items():
+            self._validators[s_name] = Draft202012Validator(s_data, registry=self._registry)
+
+    def validate_schema(self, payload: Dict[str, Any], schema_name: str) -> Tuple[bool, Optional[str]]:
+        """Validate a Python dict against a stored JSON schema."""
+        if schema_name not in self._validators:
+            raise ValidationError(f"Schema not found: {schema_name}")
+        validator = self._validators[schema_name]
+        try:
+            validator.validate(instance=payload)
+            return True, None
+        except jsonschema.ValidationError as err:
+            return False, f"Schema validation error in {schema_name}: {err.message} (path: {list(err.path)})"
+
+    def check_evidence_freshness(
+        self,
+        evidence_dict: Dict[str, Any],
+        max_age_hours: float = 24.0,
+        reference_time: Optional[datetime.datetime] = None,
+    ) -> Tuple[bool, Optional[str]]:
+        """
+        Check if an evidence artifact was published within the freshness window.
+        Dynamic signals default to 24h; static policies/audits allow up to 1 year.
+        """
+        published_str = evidence_dict.get("published_at")
+        if not published_str:
+            return False, "Missing published_at timestamp"
+
+        evidence_type = evidence_dict.get("evidence_type")
+        effective_limit_hours = 8760.0 if evidence_type in STATIC_EVIDENCE_TYPES else max_age_hours
+
+        try:
+            pub_time = datetime.datetime.fromisoformat(published_str)
+        except Exception:
+            return False, f"Invalid ISO-8601 timestamp: {published_str}"
+
+        ref_time = reference_time or datetime.datetime.now(datetime.timezone.utc)
+        if pub_time.tzinfo is None:
+            pub_time = pub_time.replace(tzinfo=datetime.timezone.utc)
+        if ref_time.tzinfo is None:
+            ref_time = ref_time.replace(tzinfo=datetime.timezone.utc)
+
+        age = ref_time - pub_time
+        age_hours = age.total_seconds() / 3600.0
+
+        if age_hours > effective_limit_hours:
+            return False, f"Evidence is stale: published {age_hours:.1f} hours ago (limit: {effective_limit_hours}h)"
+        return True, None
+
+    def check_dag_acyclic(self, actions: List[Dict[str, Any]]) -> Tuple[bool, Optional[str]]:
+        """
+        Verify that action dependencies form an acyclic directed graph (DAG).
+        """
+        adj: Dict[str, List[str]] = {}
+        all_ids: Set[str] = set()
+
+        for act in actions:
+            act_id = act.get("action_id")
+            if not act_id:
+                return False, "Action missing action_id"
+            all_ids.add(act_id)
+            adj[act_id] = act.get("depends_on", [])
+
+        # Check references exist
+        for act_id, deps in adj.items():
+            for dep in deps:
+                if dep not in all_ids:
+                    return False, f"Action {act_id} depends on unknown action {dep}"
+
+        # Cycle detection using DFS
+        visited: Dict[str, int] = {aid: 0 for aid in all_ids}  # 0=unvisited, 1=visiting, 2=visited
+
+        def dfs(node: str) -> bool:
+            visited[node] = 1
+            for neighbor in adj.get(node, []):
+                if visited[neighbor] == 1:
+                    return True  # Cycle detected
+                if visited[neighbor] == 0:
+                    if dfs(neighbor):
+                        return True
+            visited[node] = 2
+            return False
+
+        for node in all_ids:
+            if visited[node] == 0:
+                if dfs(node):
+                    return False, f"Circular dependency cycle detected involving action {node}"
+
+        return True, None
+
+    def check_action_feasibility(
+        self,
+        action: Dict[str, Any],
+        venue_zones: Dict[str, Dict[str, Any]],
+        schedule_items: Dict[str, Dict[str, Any]],
+    ) -> Tuple[bool, Optional[str], Optional[str]]:
+        """
+        Evaluate feasibility of an individual action against deterministic rules.
+        Returns (is_feasible, blocking_rule, explanation).
+        """
+        action_type = action.get("action_type")
+        payload = action.get("proposed_payload", {})
+
+        # Rule 1: Capacity check
+        if action_type == "MOVE_SCHEDULE_ITEM":
+            to_zone_id = payload.get("to_zone_id") or payload.get("new_zone_id")
+            sched_id = action.get("target_id") or payload.get("schedule_item_id")
+            
+            if not to_zone_id or to_zone_id not in venue_zones:
+                return False, "UNKNOWN_ZONE", f"Target zone '{to_zone_id}' does not exist"
+
+            target_zone = venue_zones[to_zone_id]
+            zone_capacity = target_zone.get("capacity", 0)
+
+            # Determine attendee estimate
+            audience = payload.get("audience_estimate")
+            if audience is None and sched_id in schedule_items:
+                audience = schedule_items[sched_id].get("audience_estimate", 0)
+            audience = audience or 0
+
+            if audience > zone_capacity:
+                return (
+                    False,
+                    "CAPACITY_EXCEEDED",
+                    f"{to_zone_id} maximum capacity is {zone_capacity}, which is less than requested {audience} attendees.",
+                )
+
+            # Rule 2: Accessibility check
+            accessibility_features = target_zone.get("accessibility_features", [])
+            if not accessibility_features:
+                return (
+                    False,
+                    "ACCESSIBILITY_VIOLATION",
+                    f"{to_zone_id} lacks wheelchair access and step-free ingress.",
+                )
+
+        # Rule 3: Vendor relocation pitch and power compatibility
+        elif action_type == "RELOCATE_VENDOR":
+            to_zone_id = payload.get("to_zone_id")
+            if not to_zone_id or to_zone_id not in venue_zones:
+                return False, "UNKNOWN_ZONE", f"Target zone '{to_zone_id}' does not exist"
+            target_zone = venue_zones[to_zone_id]
+            allowed_uses = target_zone.get("allowed_uses", [])
+            if "FOOD_TRUCKS" not in allowed_uses and "VENDORS" not in allowed_uses and "BACKUP_FOOD_STALLS" not in allowed_uses:
+                return (
+                    False,
+                    "VENDOR_USE_DISALLOWED",
+                    f"{to_zone_id} does not allow food/vendor installations.",
+                )
+
+        return True, None, None
+
+    def validate_plan_feasibility(
+        self,
+        plan: Dict[str, Any],
+        venue_zones: Dict[str, Dict[str, Any]],
+        schedule_items: Dict[str, Dict[str, Any]],
+    ) -> Tuple[bool, List[Dict[str, Any]]]:
+        """
+        Validate feasibility of all options and actions in a recovery plan.
+        Returns (all_passed, list_of_violations).
+        """
+        violations = []
+        for opt in plan.get("options", []):
+            opt_id = opt.get("option_id")
+            actions = opt.get("actions", [])
+
+            # DAG check
+            is_dag, dag_err = self.check_dag_acyclic(actions)
+            if not is_dag:
+                violations.append({
+                    "option_id": opt_id,
+                    "blocking_rule": "CYCLIC_DEPENDENCY",
+                    "details": dag_err
+                })
+
+            # Action feasibility checks
+            for act in actions:
+                passed, rule, msg = self.check_action_feasibility(act, venue_zones, schedule_items)
+                if not passed:
+                    violations.append({
+                        "option_id": opt_id,
+                        "action_id": act.get("action_id"),
+                        "blocking_rule": rule,
+                        "details": msg,
+                    })
+
+        return len(violations) == 0, violations

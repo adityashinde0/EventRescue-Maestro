@@ -1,0 +1,12 @@
+{
+  "evidence_id": "CHECKIN-ALERT-01",
+  "evidence_type": "IOT_TELEMETRY_ALERT",
+  "source": "EAST_GATE_NETWORK_WATCHDOG",
+  "published_at": "2026-11-21T13:55:00+05:30",
+  "system_component": "GATEWAY-EAST-MESH",
+  "status": "DEGRADED",
+  "packet_loss_percentage": 68.5,
+  "scanner_failure_rate": 0.42,
+  "queue_depth_attendees": 85,
+  "advisory_statement": "East Gate Concourse handheld ticket scanners experiencing cloud sync timeouts due to cellular mesh node flapping. Queue growing at 15 attendees/min. Fallback to offline cached QR scanning or paper ticket muster required."
+}
