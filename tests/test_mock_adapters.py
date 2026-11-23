@@ -88,6 +88,53 @@ class TestMockAdapters(unittest.TestCase):
         self.assertEqual(results[1]["status"], "SKIPPED_UPSTREAM_FAILED")
         self.assertIn("upstream dependency in ['ACT-FAIL'] failed", results[1]["error_details"]["message"])
 
+    def test_topological_waves_partitioning(self):
+        actions = [
+            {"action_id": "ACT-1", "depends_on": []},
+            {"action_id": "ACT-2", "depends_on": ["ACT-1"]},
+            {"action_id": "ACT-3", "depends_on": ["ACT-1"]},
+            {"action_id": "ACT-4", "depends_on": []},
+            {"action_id": "ACT-5", "depends_on": ["ACT-2", "ACT-3"]},
+        ]
+        waves = MockActionEngine.partition_into_topological_waves(actions)
+        self.assertEqual(len(waves), 3)
+        # Wave 0 has ACT-1 and ACT-4
+        wave0_ids = {a["action_id"] for a in waves[0]}
+        self.assertEqual(wave0_ids, {"ACT-1", "ACT-4"})
+        # Wave 1 has ACT-2 and ACT-3
+        wave1_ids = {a["action_id"] for a in waves[1]}
+        self.assertEqual(wave1_ids, {"ACT-2", "ACT-3"})
+        # Wave 2 has ACT-5
+        self.assertEqual(waves[2][0]["action_id"], "ACT-5")
+
+    def test_saga_compensation_on_failure(self):
+        # ACT-1 succeeds, ACT-2 fails permanently
+        self.engine.configure_fault("ACT-2", fault_type="PERMANENT")
+        actions = [
+            {
+                "action_id": "ACT-1",
+                "action_type": "CONFIRM_ZONE_STATUS",
+                "target_id": "ZONE-HALL-A",
+                "proposed_payload": {"zone_id": "ZONE-HALL-A"},
+                "depends_on": [],
+            },
+            {
+                "action_id": "ACT-2",
+                "action_type": "MOVE_SCHEDULE_ITEM",
+                "target_id": "SLOT-04",
+                "proposed_payload": {"to_zone_id": "ZONE-HALL-A"},
+                "depends_on": ["ACT-1"],
+            },
+        ]
+        all_success, results = self.engine.execute_plan(actions, "CASE-001", 1)
+        self.assertFalse(all_success)
+        # Verify compensating transaction was triggered for ACT-1
+        compensations = self.engine.last_compensation_results
+        self.assertGreaterEqual(len(compensations), 1)
+        self.assertEqual(compensations[0]["action_id"], "COMP-ACT-1")
+        self.assertEqual(compensations[0]["status"], "COMPENSATED")
+        self.assertTrue(compensations[0]["response_payload"]["reverted"])
+
 
 if __name__ == "__main__":
     unittest.main()

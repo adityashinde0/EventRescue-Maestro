@@ -16,6 +16,7 @@ from src.audit_logger import AuditLogger
 from src.escalation import EscalationManager, EscalationReason
 from src.incident_report import IncidentReportGenerator
 from src.mock_adapters import MockActionEngine
+from src.resource_lock_manager import ResourceLockManager
 from src.validator import Validator
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "synthetic-data"
@@ -48,6 +49,7 @@ class CaseManager:
         self.action_engine = MockActionEngine()
         self.evidence_agent = EvidenceSummarizerAgent(self.validator)
         self.planner_agent = RecoveryPlannerAgent(self.validator)
+        self.lock_manager = ResourceLockManager()
         self.cases: Dict[str, Case] = {}
         self._dedup_map: Dict[str, str] = {}  # Maps submission_id -> case_id
 
@@ -288,6 +290,7 @@ class CaseManager:
             plan=plan,
             venue_zones=case.event_context["venue_zones"],
             schedule_items=case.event_context["schedule"],
+            vendors=case.event_context.get("vendors"),
         )
 
         case.active_plan = plan
@@ -322,10 +325,15 @@ class CaseManager:
         approval_decision: Dict[str, Any],
     ) -> Tuple[bool, Optional[str]]:
         """
-        Step 9 & 10: Human approval gate verification with version and hash checks.
+        Step 9 & 10: Human approval gate verification with version, hash, FSM state, and resource locks.
         """
         if not case.active_plan:
             return False, "No active plan found for this case"
+
+        # Item 4.2: FSM Transition Guard
+        ALLOWED_APPROVAL_PRE_STATES = {"PlanReady", "AwaitingApproval"}
+        if case.state not in ALLOWED_APPROVAL_PRE_STATES:
+            return False, f"Invalid state transition: Cannot approve case in '{case.state}' state"
 
         selected_opt_id = approval_decision.get("selected_option_id")
         matching_opt = next(
@@ -354,6 +362,44 @@ class CaseManager:
             )
             return False, err
 
+        # Item 4.1: Concurrency Resource Lock Acquisition
+        approved_actions = approval_decision.get("approved_action_ids", [])
+        for act in matching_opt.get("actions", []):
+            if act.get("action_id") in approved_actions:
+                if act.get("action_type") == "MOVE_SCHEDULE_ITEM":
+                    pld = act.get("proposed_payload", {})
+                    zid = pld.get("to_zone_id")
+                    sid = pld.get("schedule_item_id")
+                    if zid and sid:
+                        start_at = "2026-11-21T15:00:00+05:30"
+                        end_at = "2026-11-21T17:30:00+05:30"
+                        if case.event_context and "schedule" in case.event_context:
+                            sched_data = case.event_context["schedule"]
+                            items = sched_data.get("schedule_items", []) if isinstance(sched_data, dict) else []
+                            for slot in items:
+                                if slot.get("schedule_item_id") == sid:
+                                    start_at = slot.get("start_at", start_at)
+                                    end_at = slot.get("end_at", end_at)
+                                    break
+                        ok_lock, lock_err = self.lock_manager.acquire_zone_lock(
+                            case_id=case.case_id,
+                            zone_id=zid,
+                            slot_id=sid,
+                            start_at=start_at,
+                            end_at=end_at,
+                        )
+                        if not ok_lock:
+                            case.audit_logger.log(
+                                event_type="RESOURCE_LOCK_REJECTED",
+                                actor_type="SYSTEM",
+                                actor_id="RESOURCE_LOCK_MANAGER",
+                                from_state="AwaitingApproval",
+                                to_state="AwaitingApproval",
+                                reason=f"Resource lock acquisition failed: {lock_err}",
+                                details={"error": lock_err, "zone_id": zid, "slot_id": sid},
+                            )
+                            return False, f"Resource Contention: {lock_err}"
+
         case.approval_decision = approval_decision
         case.state = "Approved"
         case.audit_logger.log(
@@ -363,7 +409,7 @@ class CaseManager:
             from_state="AwaitingApproval",
             to_state="Approved",
             reason=f"Option {selected_opt_id} authorized for execution",
-            details={"approved_actions": approval_decision.get("approved_action_ids")},
+            details={"approved_actions": approved_actions},
         )
         return True, None
 
@@ -382,6 +428,24 @@ class CaseManager:
 
         approved_ids = set(case.approval_decision.get("approved_action_ids", []))
         actions_to_run = [a for a in matching_opt["actions"] if a["action_id"] in approved_ids]
+
+        # Item 4.3: Validate DAG Dependency Closure
+        for act in actions_to_run:
+            missing_deps = [d for d in act.get("depends_on", []) if d not in approved_ids]
+            if missing_deps:
+                case.state = "Escalated"
+                err_msg = f"DAG dependency closure violation: Action '{act['action_id']}' requires unapproved prerequisite(s) {missing_deps}"
+                case.audit_logger.log(
+                    event_type="DAG_DEPENDENCY_VIOLATION",
+                    actor_type="SYSTEM",
+                    actor_id="ORCHESTRATOR",
+                    from_state="Executing",
+                    to_state="Escalated",
+                    reason=err_msg,
+                    details={"action_id": act["action_id"], "missing_deps": missing_deps},
+                )
+                self.lock_manager.release_case_locks(case.case_id)
+                raise ValueError(err_msg)
 
         def audit_cb(event_type: str, actor_type: str, actor_id: str, reason: str, details: Dict[str, Any]):
             case.audit_logger.log(
@@ -403,6 +467,9 @@ class CaseManager:
 
         case.execution_results = results
         old_state = case.state
+
+        # Release resource locks upon completing execution (Item 4.1)
+        self.lock_manager.release_case_locks(case.case_id)
 
         if all_success:
             case.state = "Resolved"
@@ -497,6 +564,7 @@ class CaseManager:
         """
         old_state = case.state
         case.state = "Escalated"
+        self.lock_manager.release_case_locks(case.case_id)
 
         brief = EscalationManager.create_brief(
             case_id=case.case_id,
@@ -535,6 +603,7 @@ class CaseManager:
         """
         old_state = case.state
         case.state = "Escalated"
+        self.lock_manager.release_case_locks(case.case_id)
 
         brief = EscalationManager.create_brief(
             case_id=case.case_id,

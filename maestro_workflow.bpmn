@@ -9,21 +9,76 @@
                   targetNamespace="http://schemas.uipath.com/workflow/bpmn"
                   exporter="EventRescue Maestro Architecture Engine"
                   exporterVersion="2.0">
-  
+
+  <!-- Error Definitions for Boundary Error Events -->
+  <bpmn:error id="Error_AdapterFailure" name="AdapterExecutionFailure" errorCode="ERR_ADAPTER_PERMANENT_FAILURE" />
+
+  <!-- Collaboration Specification: Swimlane Pool & Roles -->
+  <bpmn:collaboration id="Collaboration_EventRescue">
+    <bpmn:participant id="Participant_EventRescue" name="EventRescue Maestro System" processRef="Process_EventRescueMaestro" />
+  </bpmn:collaboration>
+
+  <!-- Main Incident Response Orchestration Process -->
   <bpmn:process id="Process_EventRescueMaestro" name="EventRescue Maestro - Cascading Disruption Incident Response" isExecutable="true">
-    
-    <!-- 1. Start Event: Incident Ingested -->
+
+    <!-- ISO/IEC 19510 LaneSet Partitioning Key Architectural Roles -->
+    <bpmn:laneSet id="LaneSet_EventRescue">
+      
+      <!-- 1. Coordinator Lane: Ingestion, Validation & Final Report Export -->
+      <bpmn:lane id="Lane_Coordinator" name="Incident Coordinator">
+        <bpmn:flowNodeRef>StartEvent_IncidentReceived</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ServiceTask_NormalizeAndValidate</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ServiceTask_GenerateAuditReport</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_CaseResolved</bpmn:flowNodeRef>
+      </bpmn:lane>
+
+      <!-- 2. Orchestrator Lane: CaseManager State Machine, Context Enrichment & Governance -->
+      <bpmn:lane id="Lane_Orchestrator" name="UiPath Maestro Orchestrator &amp; Case Manager">
+        <bpmn:flowNodeRef>ServiceTask_EnrichContext</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_FeasibilityCheck</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ServiceTask_EscalateInfeasible</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_EscalatedInfeasible</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_ApprovalDecision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_PlanRejected</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_PlanEscalated</bpmn:flowNodeRef>
+      </bpmn:lane>
+
+      <!-- 3. Specialist Agent Swarm Lane: Multi-Agent Synthesis & Analysis -->
+      <bpmn:lane id="Lane_Specialists" name="Specialist Agent Swarm (Triage, Crowd Safety, Logistics, Comms)">
+        <bpmn:flowNodeRef>AgentTask_EvidenceSummarizer</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>AgentTask_RecoveryPlanner</bpmn:flowNodeRef>
+      </bpmn:lane>
+
+      <!-- 4. Event Lead Lane: Action Center Review, SLA Timeout & Human Decision -->
+      <bpmn:lane id="Lane_EventLead" name="Event Lead Reviewer (Action Center)">
+        <bpmn:flowNodeRef>UserTask_ActionCenterApproval</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Timer_ApprovalTimeout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ServiceTask_EscalateTimeout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_EscalatedTimeout</bpmn:flowNodeRef>
+      </bpmn:lane>
+
+      <!-- 5. Integration Service Adapters Lane: Topological Waves, Retries & Saga Compensation -->
+      <bpmn:lane id="Lane_Adapters" name="Integration Service Adapters (Saga Execution)">
+        <bpmn:flowNodeRef>SubProcess_ExecuteActionDAG</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ErrorBoundary_ExecutionFailure</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ServiceTask_SagaCompensation</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_SafelyEscalated</bpmn:flowNodeRef>
+      </bpmn:lane>
+
+    </bpmn:laneSet>
+
+    <!-- 1. Start Event: Incident Telemetry Ingested -->
     <bpmn:startEvent id="StartEvent_IncidentReceived" name="Incident Received&#10;(Manual Form / Webhook)">
       <bpmn:outgoing>Flow_Start_to_Normalize</bpmn:outgoing>
     </bpmn:startEvent>
 
-    <!-- 2. Normalize and Ingest -->
+    <!-- 2. Normalize and Deduplicate Submission -->
     <bpmn:serviceTask id="ServiceTask_NormalizeAndValidate" name="Normalize Payload &amp;&#10;Deduplicate Submission" uipath:activityType="ValidationService">
       <bpmn:incoming>Flow_Start_to_Normalize</bpmn:incoming>
       <bpmn:outgoing>Flow_Normalize_to_Enrich</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <!-- 3. Context Enrichment -->
+    <!-- 3. Context Enrichment & Two-Sided Evidence Freshness Gate -->
     <bpmn:serviceTask id="ServiceTask_EnrichContext" name="Enrich Context &amp;&#10;Validate Freshness" uipath:activityType="DataServiceContext">
       <bpmn:incoming>Flow_Normalize_to_Enrich</bpmn:incoming>
       <bpmn:outgoing>Flow_Enrich_to_Summarizer</bpmn:outgoing>
@@ -35,16 +90,16 @@
       <bpmn:outgoing>Flow_Summarizer_to_Planner</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <!-- 5. Recovery Planner Agent Task -->
+    <!-- 5. Recovery Planner Agent & Specialist Swarm Task -->
     <bpmn:serviceTask id="AgentTask_RecoveryPlanner" name="Recovery Planner Agent&#10;(DAG Action Options)" uipath:activityType="GenAIAgentTask">
       <bpmn:incoming>Flow_Summarizer_to_Planner</bpmn:incoming>
       <bpmn:outgoing>Flow_Planner_to_FeasibilityGate</bpmn:outgoing>
     </bpmn:serviceTask>
 
-    <!-- 6. Deterministic Feasibility Gate -->
-    <bpmn:exclusiveGateway id="Gateway_FeasibilityCheck" name="Capacity, Access &amp;&#10;DAG Acyclic Passed?">
+    <!-- 6. Deterministic Feasibility & Safety Gate -->
+    <bpmn:exclusiveGateway id="Gateway_FeasibilityCheck" name="Capacity, Access, Power &amp;&#10;DAG Acyclic Passed?" default="Flow_Feasibility_Fail">
       <bpmn:incoming>Flow_Planner_to_FeasibilityGate</bpmn:incoming>
-      <bpmn:incoming>Flow_Edit_to_FeasibilityGate</bpmn:incoming>
+      <bpmn:incoming>Flow_Decision_Edited</bpmn:incoming>
       <bpmn:outgoing>Flow_Feasibility_Pass</bpmn:outgoing>
       <bpmn:outgoing>Flow_Feasibility_Fail</bpmn:outgoing>
     </bpmn:exclusiveGateway>
@@ -64,10 +119,10 @@
       <bpmn:outgoing>Flow_Approval_to_DecisionGate</bpmn:outgoing>
     </bpmn:userTask>
 
-    <!-- Boundary Timer: Approval Timeout (Scenario E-10) -->
+    <!-- Boundary Timer: 15-Minute Review SLA Timeout (Scenario E-10) -->
     <bpmn:boundaryEvent id="Timer_ApprovalTimeout" name="Review Window Exceeded&#10;(15 min timeout)" attachedToRef="UserTask_ActionCenterApproval">
       <bpmn:outgoing>Flow_Timeout_to_Escalation</bpmn:outgoing>
-      <bpmn:timerEventDefinition>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_ApprovalTimeout">
         <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT15M</bpmn:timeDuration>
       </bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
@@ -80,17 +135,14 @@
       <bpmn:incoming>Flow_Timeout_to_End</bpmn:incoming>
     </bpmn:endEvent>
 
-    <!-- 9. Approval Decision Gateway -->
-    <bpmn:exclusiveGateway id="Gateway_ApprovalDecision" name="Human Decision &amp;&#10;SHA-256 Hash Valid?">
+    <!-- 9. Approval Decision & SHA-256 Payload Hash Lock Gateway -->
+    <bpmn:exclusiveGateway id="Gateway_ApprovalDecision" name="Human Decision &amp;&#10;SHA-256 Hash Valid?" default="Flow_Decision_Rejected">
       <bpmn:incoming>Flow_Approval_to_DecisionGate</bpmn:incoming>
       <bpmn:outgoing>Flow_Decision_Approved</bpmn:outgoing>
       <bpmn:outgoing>Flow_Decision_Edited</bpmn:outgoing>
-      <bpmn:outgoing>Flow_Decision_Rejected</bpmn:outgoing>
       <bpmn:outgoing>Flow_Decision_Escalated</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Decision_Rejected</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-
-    <!-- Decision Branch: Edited (Scenario E-09) -->
-    <bpmn:sequenceFlow id="Flow_Decision_Edited" name="Edit &amp; Resubmit (vX+1)" sourceRef="Gateway_ApprovalDecision" targetRef="Gateway_FeasibilityCheck" />
 
     <!-- Decision Branch: Rejected -->
     <bpmn:endEvent id="EndEvent_PlanRejected" name="Case Rejected by Event Lead">
@@ -108,11 +160,11 @@
       <bpmn:outgoing>Flow_Actions_to_PostMortem</bpmn:outgoing>
       
       <bpmn:startEvent id="StartEvent_SubActions" name="Begin Action Dispatch" />
-      <bpmn:serviceTask id="Task_MockZoneAdapter" name="Confirm Hall A Status&#10;[Zone Adapter]" />
-      <bpmn:serviceTask id="Task_MockScheduleAdapter" name="Move Headliner Concert&#10;[Schedule Adapter]" />
-      <bpmn:serviceTask id="Task_MockVendorAdapter" name="Relocate Food Truck&#10;[Vendor Adapter]" />
-      <bpmn:serviceTask id="Task_MockCheckinAdapter" name="Switch Offline Scanning&#10;[Checkin Adapter]" />
-      <bpmn:serviceTask id="Task_MockCommsAdapter" name="Broadcast Attendee Notice&#10;[Comms Adapter]" />
+      <bpmn:serviceTask id="Task_MockZoneAdapter" name="Confirm Hall A Status&#10;[Zone Coordinator Adapter]" />
+      <bpmn:serviceTask id="Task_MockScheduleAdapter" name="Move Headliner Concert&#10;[Schedule Service Adapter]" />
+      <bpmn:serviceTask id="Task_MockVendorAdapter" name="Relocate Food Truck&#10;[Vendor Dispatch Adapter]" />
+      <bpmn:serviceTask id="Task_MockCheckinAdapter" name="Switch Offline Scanning&#10;[Checkin Manager Adapter]" />
+      <bpmn:serviceTask id="Task_MockCommsAdapter" name="Broadcast Attendee Notice&#10;[Comms Gateway Adapter]" />
       <bpmn:endEvent id="EndEvent_SubActions" name="All Approved Actions Dispatched" />
 
       <bpmn:sequenceFlow id="SubFlow_1" sourceRef="StartEvent_SubActions" targetRef="Task_MockZoneAdapter" />
@@ -125,6 +177,23 @@
       <bpmn:sequenceFlow id="SubFlow_8" sourceRef="Task_MockCheckinAdapter" targetRef="EndEvent_SubActions" />
     </bpmn:subProcess>
 
+    <!-- Boundary Error Event: Adapter Permanent Failure & Circuit Breaker (Scenario E-08) -->
+    <bpmn:boundaryEvent id="ErrorBoundary_ExecutionFailure" name="Permanent Adapter Failure&#10;(Circuit Breaker Tripped)" attachedToRef="SubProcess_ExecuteActionDAG">
+      <bpmn:outgoing>Flow_Error_to_SagaCompensation</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_ExecutionFailure" errorRef="Error_AdapterFailure" />
+    </bpmn:boundaryEvent>
+
+    <!-- Saga Rollback Compensation Task -->
+    <bpmn:serviceTask id="ServiceTask_SagaCompensation" name="Execute Reverse-Topological&#10;Saga Compensation (COMP-ACT-*)" uipath:activityType="SagaCompensationService">
+      <bpmn:incoming>Flow_Error_to_SagaCompensation</bpmn:incoming>
+      <bpmn:outgoing>Flow_Saga_to_Escalated</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- Safely Escalated Terminal State for Compensated Failures -->
+    <bpmn:endEvent id="EndEvent_SafelyEscalated" name="Safely Escalated:&#10;Execution Compensated &amp; Blocked">
+      <bpmn:incoming>Flow_Saga_to_Escalated</bpmn:incoming>
+    </bpmn:endEvent>
+
     <!-- 11. Post-Mortem Report & Audit Ledger Export -->
     <bpmn:serviceTask id="ServiceTask_GenerateAuditReport" name="Compile Audit Trail &amp;&#10;Generate Post-Mortem Artifact" uipath:activityType="ReportingService">
       <bpmn:incoming>Flow_Actions_to_PostMortem</bpmn:incoming>
@@ -136,66 +205,252 @@
       <bpmn:incoming>Flow_PostMortem_to_Resolved</bpmn:incoming>
     </bpmn:endEvent>
 
-    <!-- Primary Process Sequence Flows -->
+    <!-- Primary Process Sequence Flows with Formal Condition Expressions -->
     <bpmn:sequenceFlow id="Flow_Start_to_Normalize" sourceRef="StartEvent_IncidentReceived" targetRef="ServiceTask_NormalizeAndValidate" />
     <bpmn:sequenceFlow id="Flow_Normalize_to_Enrich" sourceRef="ServiceTask_NormalizeAndValidate" targetRef="ServiceTask_EnrichContext" />
     <bpmn:sequenceFlow id="Flow_Enrich_to_Summarizer" sourceRef="ServiceTask_EnrichContext" targetRef="AgentTask_EvidenceSummarizer" />
     <bpmn:sequenceFlow id="Flow_Summarizer_to_Planner" sourceRef="AgentTask_EvidenceSummarizer" targetRef="AgentTask_RecoveryPlanner" />
     <bpmn:sequenceFlow id="Flow_Planner_to_FeasibilityGate" sourceRef="AgentTask_RecoveryPlanner" targetRef="Gateway_FeasibilityCheck" />
     
-    <bpmn:sequenceFlow id="Flow_Feasibility_Pass" name="Feasible Plan (Pass)" sourceRef="Gateway_FeasibilityCheck" targetRef="UserTask_ActionCenterApproval" />
-    <bpmn:sequenceFlow id="Flow_Feasibility_Fail" name="Rule Violation (Block)" sourceRef="Gateway_FeasibilityCheck" targetRef="ServiceTask_EscalateInfeasible" />
+    <bpmn:sequenceFlow id="Flow_Feasibility_Pass" name="Feasible Plan (Pass)" sourceRef="Gateway_FeasibilityCheck" targetRef="UserTask_ActionCenterApproval">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${plan_feasible == true &amp;&amp; capacity_ok &amp;&amp; ada_ok &amp;&amp; power_ok &amp;&amp; acyclic_ok}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Feasibility_Fail" name="Rule Violation (Block &amp; Safe Escalate)" sourceRef="Gateway_FeasibilityCheck" targetRef="ServiceTask_EscalateInfeasible" />
     <bpmn:sequenceFlow id="Flow_Infeasible_to_End" sourceRef="ServiceTask_EscalateInfeasible" targetRef="EndEvent_EscalatedInfeasible" />
     
     <bpmn:sequenceFlow id="Flow_Approval_to_DecisionGate" sourceRef="UserTask_ActionCenterApproval" targetRef="Gateway_ApprovalDecision" />
     <bpmn:sequenceFlow id="Flow_Timeout_to_Escalation" sourceRef="Timer_ApprovalTimeout" targetRef="ServiceTask_EscalateTimeout" />
     <bpmn:sequenceFlow id="Flow_Timeout_to_End" sourceRef="ServiceTask_EscalateTimeout" targetRef="EndEvent_EscalatedTimeout" />
     
-    <bpmn:sequenceFlow id="Flow_Decision_Approved" name="Approved &amp; Hash Matched" sourceRef="Gateway_ApprovalDecision" targetRef="SubProcess_ExecuteActionDAG" />
+    <bpmn:sequenceFlow id="Flow_Decision_Approved" name="Approved &amp; Hash Matched" sourceRef="Gateway_ApprovalDecision" targetRef="SubProcess_ExecuteActionDAG">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${action_decision == &#39;APPROVE&#39; &amp;&amp; payload_hash_verified == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Decision_Edited" name="Edit &amp; Resubmit (vX+1)" sourceRef="Gateway_ApprovalDecision" targetRef="Gateway_FeasibilityCheck">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${action_decision == &#39;EDIT&#39;}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Decision_Escalated" name="Manual Escalate" sourceRef="Gateway_ApprovalDecision" targetRef="EndEvent_PlanEscalated">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${action_decision == &#39;ESCALATE&#39;}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_Decision_Rejected" name="Rejected" sourceRef="Gateway_ApprovalDecision" targetRef="EndEvent_PlanRejected" />
-    <bpmn:sequenceFlow id="Flow_Decision_Escalated" name="Manual Escalate" sourceRef="Gateway_ApprovalDecision" targetRef="EndEvent_PlanEscalated" />
     
     <bpmn:sequenceFlow id="Flow_Actions_to_PostMortem" sourceRef="SubProcess_ExecuteActionDAG" targetRef="ServiceTask_GenerateAuditReport" />
     <bpmn:sequenceFlow id="Flow_PostMortem_to_Resolved" sourceRef="ServiceTask_GenerateAuditReport" targetRef="EndEvent_CaseResolved" />
 
+    <bpmn:sequenceFlow id="Flow_Error_to_SagaCompensation" name="Trip Circuit Breaker" sourceRef="ErrorBoundary_ExecutionFailure" targetRef="ServiceTask_SagaCompensation" />
+    <bpmn:sequenceFlow id="Flow_Saga_to_Escalated" name="Rollback Complete" sourceRef="ServiceTask_SagaCompensation" targetRef="EndEvent_SafelyEscalated" />
+
   </bpmn:process>
 
-  <!-- BPMN Graphical Diagram Layout Interchange -->
+  <!-- BPMN 2.0 Graphical Diagram Layout Interchange (BPMNDI) -->
   <bpmndi:BPMNDiagram id="BPMNDiagram_EventRescue">
-    <bpmndi:BPMNPlane id="BPMNPlane_EventRescue" bpmnElement="Process_EventRescueMaestro">
+    <bpmndi:BPMNPlane id="BPMNPlane_EventRescue" bpmnElement="Collaboration_EventRescue">
+      
+      <!-- Collaboration Participant Pool Shape -->
+      <bpmndi:BPMNShape id="Shape_Participant_EventRescue" bpmnElement="Participant_EventRescue" isHorizontal="true">
+        <dc:Bounds x="50" y="40" width="1850" height="710" />
+      </bpmndi:BPMNShape>
+
+      <!-- Lane 1: Incident Coordinator -->
+      <bpmndi:BPMNShape id="Shape_Lane_Coordinator" bpmnElement="Lane_Coordinator" isHorizontal="true">
+        <dc:Bounds x="80" y="40" width="1820" height="130" />
+      </bpmndi:BPMNShape>
+
+      <!-- Lane 2: Orchestrator & Case Manager -->
+      <bpmndi:BPMNShape id="Shape_Lane_Orchestrator" bpmnElement="Lane_Orchestrator" isHorizontal="true">
+        <dc:Bounds x="80" y="170" width="1820" height="150" />
+      </bpmndi:BPMNShape>
+
+      <!-- Lane 3: Specialist Agent Swarm -->
+      <bpmndi:BPMNShape id="Shape_Lane_Specialists" bpmnElement="Lane_Specialists" isHorizontal="true">
+        <dc:Bounds x="80" y="320" width="1820" height="130" />
+      </bpmndi:BPMNShape>
+
+      <!-- Lane 4: Event Lead Reviewer -->
+      <bpmndi:BPMNShape id="Shape_Lane_EventLead" bpmnElement="Lane_EventLead" isHorizontal="true">
+        <dc:Bounds x="80" y="450" width="1820" height="140" />
+      </bpmndi:BPMNShape>
+
+      <!-- Lane 5: Integration Service Adapters -->
+      <bpmndi:BPMNShape id="Shape_Lane_Adapters" bpmnElement="Lane_Adapters" isHorizontal="true">
+        <dc:Bounds x="80" y="590" width="1820" height="160" />
+      </bpmndi:BPMNShape>
+
+      <!-- Activity & Event Shapes -->
+      <!-- Lane 1 Elements -->
       <bpmndi:BPMNShape id="Shape_StartEvent" bpmnElement="StartEvent_IncidentReceived">
-        <dc:Bounds x="160" y="240" width="36" height="36" />
+        <dc:Bounds x="140" y="87" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Normalize" bpmnElement="ServiceTask_NormalizeAndValidate">
-        <dc:Bounds x="240" y="218" width="120" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_Enrich" bpmnElement="ServiceTask_EnrichContext">
-        <dc:Bounds x="400" y="218" width="120" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_Summarizer" bpmnElement="AgentTask_EvidenceSummarizer">
-        <dc:Bounds x="560" y="218" width="130" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_Planner" bpmnElement="AgentTask_RecoveryPlanner">
-        <dc:Bounds x="730" y="218" width="130" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_FeasibilityGate" bpmnElement="Gateway_FeasibilityCheck" isMarkerVisible="true">
-        <dc:Bounds x="900" y="233" width="50" height="50" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_ActionCenter" bpmnElement="UserTask_ActionCenterApproval">
-        <dc:Bounds x="1020" y="218" width="130" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_DecisionGate" bpmnElement="Gateway_ApprovalDecision" isMarkerVisible="true">
-        <dc:Bounds x="1220" y="233" width="50" height="50" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_SubProcess" bpmnElement="SubProcess_ExecuteActionDAG" isExpanded="false">
-        <dc:Bounds x="1340" y="218" width="150" height="80" />
+        <dc:Bounds x="220" y="65" width="130" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_AuditReport" bpmnElement="ServiceTask_GenerateAuditReport">
-        <dc:Bounds x="1540" y="218" width="130" height="80" />
+        <dc:Bounds x="1540" y="65" width="140" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_EndResolved" bpmnElement="EndEvent_CaseResolved">
-        <dc:Bounds x="1720" y="240" width="36" height="36" />
+        <dc:Bounds x="1730" y="87" width="36" height="36" />
       </bpmndi:BPMNShape>
+
+      <!-- Lane 2 Elements -->
+      <bpmndi:BPMNShape id="Shape_Enrich" bpmnElement="ServiceTask_EnrichContext">
+        <dc:Bounds x="390" y="205" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_FeasibilityGate" bpmnElement="Gateway_FeasibilityCheck" isMarkerVisible="true">
+        <dc:Bounds x="890" y="220" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EscalateInfeasible" bpmnElement="ServiceTask_EscalateInfeasible">
+        <dc:Bounds x="980" y="190" width="130" height="65" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndInfeasible" bpmnElement="EndEvent_EscalatedInfeasible">
+        <dc:Bounds x="1140" y="205" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_DecisionGate" bpmnElement="Gateway_ApprovalDecision" isMarkerVisible="true">
+        <dc:Bounds x="1220" y="220" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_PlanRejected" bpmnElement="EndEvent_PlanRejected">
+        <dc:Bounds x="1310" y="185" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_PlanEscalated" bpmnElement="EndEvent_PlanEscalated">
+        <dc:Bounds x="1310" y="255" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <!-- Lane 3 Elements -->
+      <bpmndi:BPMNShape id="Shape_Summarizer" bpmnElement="AgentTask_EvidenceSummarizer">
+        <dc:Bounds x="560" y="345" width="135" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Planner" bpmnElement="AgentTask_RecoveryPlanner">
+        <dc:Bounds x="730" y="345" width="135" height="80" />
+      </bpmndi:BPMNShape>
+
+      <!-- Lane 4 Elements -->
+      <bpmndi:BPMNShape id="Shape_ActionCenter" bpmnElement="UserTask_ActionCenterApproval">
+        <dc:Bounds x="1030" y="480" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_TimerTimeout" bpmnElement="Timer_ApprovalTimeout">
+        <dc:Bounds x="1082" y="542" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EscalateTimeout" bpmnElement="ServiceTask_EscalateTimeout">
+        <dc:Bounds x="1210" y="490" width="130" height="65" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_EndTimeout" bpmnElement="EndEvent_EscalatedTimeout">
+        <dc:Bounds x="1370" y="505" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <!-- Lane 5 Elements -->
+      <bpmndi:BPMNShape id="Shape_SubProcess" bpmnElement="SubProcess_ExecuteActionDAG" isExpanded="false">
+        <dc:Bounds x="1390" y="620" width="160" height="85" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_ErrorBoundary" bpmnElement="ErrorBoundary_ExecutionFailure">
+        <dc:Bounds x="1452" y="687" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_SagaCompensation" bpmnElement="ServiceTask_SagaCompensation">
+        <dc:Bounds x="1590" y="625" width="140" height="75" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_SafelyEscalated" bpmnElement="EndEvent_SafelyEscalated">
+        <dc:Bounds x="1760" y="645" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <!-- Sequence Flow Edges with Accurate Waypoints -->
+      <bpmndi:BPMNEdge id="Edge_Flow_Start_to_Normalize" bpmnElement="Flow_Start_to_Normalize">
+        <di:waypoint x="176" y="105" />
+        <di:waypoint x="220" y="105" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Normalize_to_Enrich" bpmnElement="Flow_Normalize_to_Enrich">
+        <di:waypoint x="350" y="105" />
+        <di:waypoint x="370" y="105" />
+        <di:waypoint x="370" y="245" />
+        <di:waypoint x="390" y="245" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Enrich_to_Summarizer" bpmnElement="Flow_Enrich_to_Summarizer">
+        <di:waypoint x="520" y="245" />
+        <di:waypoint x="540" y="245" />
+        <di:waypoint x="540" y="385" />
+        <di:waypoint x="560" y="385" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Summarizer_to_Planner" bpmnElement="Flow_Summarizer_to_Planner">
+        <di:waypoint x="695" y="385" />
+        <di:waypoint x="730" y="385" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Planner_to_FeasibilityGate" bpmnElement="Flow_Planner_to_FeasibilityGate">
+        <di:waypoint x="865" y="385" />
+        <di:waypoint x="878" y="385" />
+        <di:waypoint x="878" y="245" />
+        <di:waypoint x="890" y="245" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Feasibility_Pass" bpmnElement="Flow_Feasibility_Pass">
+        <di:waypoint x="915" y="270" />
+        <di:waypoint x="915" y="520" />
+        <di:waypoint x="1030" y="520" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Feasibility_Fail" bpmnElement="Flow_Feasibility_Fail">
+        <di:waypoint x="940" y="235" />
+        <di:waypoint x="980" y="222" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Infeasible_to_End" bpmnElement="Flow_Infeasible_to_End">
+        <di:waypoint x="1110" y="222" />
+        <di:waypoint x="1140" y="223" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Approval_to_DecisionGate" bpmnElement="Flow_Approval_to_DecisionGate">
+        <di:waypoint x="1170" y="520" />
+        <di:waypoint x="1195" y="520" />
+        <di:waypoint x="1195" y="245" />
+        <di:waypoint x="1220" y="245" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Timeout_to_Escalation" bpmnElement="Flow_Timeout_to_Escalation">
+        <di:waypoint x="1100" y="578" />
+        <di:waypoint x="1100" y="595" />
+        <di:waypoint x="1190" y="595" />
+        <di:waypoint x="1190" y="522" />
+        <di:waypoint x="1210" y="522" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Timeout_to_End" bpmnElement="Flow_Timeout_to_End">
+        <di:waypoint x="1340" y="522" />
+        <di:waypoint x="1370" y="523" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Decision_Approved" bpmnElement="Flow_Decision_Approved">
+        <di:waypoint x="1245" y="270" />
+        <di:waypoint x="1245" y="662" />
+        <di:waypoint x="1390" y="662" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Decision_Edited" bpmnElement="Flow_Decision_Edited">
+        <di:waypoint x="1245" y="220" />
+        <di:waypoint x="1245" y="185" />
+        <di:waypoint x="915" y="185" />
+        <di:waypoint x="915" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Decision_Rejected" bpmnElement="Flow_Decision_Rejected">
+        <di:waypoint x="1270" y="235" />
+        <di:waypoint x="1290" y="235" />
+        <di:waypoint x="1290" y="203" />
+        <di:waypoint x="1310" y="203" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Decision_Escalated" bpmnElement="Flow_Decision_Escalated">
+        <di:waypoint x="1270" y="255" />
+        <di:waypoint x="1290" y="255" />
+        <di:waypoint x="1290" y="273" />
+        <di:waypoint x="1310" y="273" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Actions_to_PostMortem" bpmnElement="Flow_Actions_to_PostMortem">
+        <di:waypoint x="1550" y="662" />
+        <di:waypoint x="1570" y="662" />
+        <di:waypoint x="1570" y="145" />
+        <di:waypoint x="1610" y="145" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_PostMortem_to_Resolved" bpmnElement="Flow_PostMortem_to_Resolved">
+        <di:waypoint x="1680" y="105" />
+        <di:waypoint x="1730" y="105" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Error_to_SagaCompensation" bpmnElement="Flow_Error_to_SagaCompensation">
+        <di:waypoint x="1470" y="723" />
+        <di:waypoint x="1470" y="735" />
+        <di:waypoint x="1570" y="735" />
+        <di:waypoint x="1570" y="662" />
+        <di:waypoint x="1590" y="662" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Saga_to_Escalated" bpmnElement="Flow_Saga_to_Escalated">
+        <di:waypoint x="1730" y="662" />
+        <di:waypoint x="1760" y="663" />
+      </bpmndi:BPMNEdge>
+
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 

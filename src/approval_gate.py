@@ -4,6 +4,7 @@ Verifies human authorization, checks version lock, and enforces cryptographic pa
 """
 
 import hashlib
+import hmac
 import json
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -11,8 +12,11 @@ from src.validator import Validator
 
 
 class ApprovalGate:
-    def __init__(self, validator: Optional[Validator] = None):
+    DEFAULT_SECRET = "MAESTRO_CHALLENGE_HMAC_SECRET_2026"
+
+    def __init__(self, validator: Optional[Validator] = None, signing_secret: Optional[str] = None):
         self.validator = validator or Validator()
+        self.signing_secret = signing_secret or self.DEFAULT_SECRET
 
     @staticmethod
     def compute_payload_hash(option: Dict[str, Any]) -> str:
@@ -22,14 +26,30 @@ class ApprovalGate:
         canonical_str = json.dumps(option, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical_str.encode("utf-8")).hexdigest()
 
+    @classmethod
+    def compute_hmac_signature(
+        cls,
+        payload_hash: str,
+        reviewer_name: str,
+        secret_key: Optional[str] = None,
+    ) -> str:
+        """
+        Compute HMAC-SHA256 signature for non-repudiation binding reviewer identity to payload hash (Item 4.4).
+        """
+        secret = (secret_key or cls.DEFAULT_SECRET).encode("utf-8")
+        msg = f"{reviewer_name}:{payload_hash}".encode("utf-8")
+        return hmac.new(secret, msg, hashlib.sha256).hexdigest()
+
     def verify_approval(
         self,
         approval_decision: Dict[str, Any],
         selected_option: Dict[str, Any],
         current_plan_version: int,
+        secret_key: Optional[str] = None,
     ) -> Tuple[bool, Optional[str]]:
         """
         Verify that an approval is valid, timely, and matches the exact plan version and payload hash.
+        Optionally enforces cryptographic HMAC signature for non-repudiation.
         """
         # 1. Validate schema
         valid, err = self.validator.validate_schema(approval_decision, "human-approval.schema.json")
@@ -64,7 +84,21 @@ class ApprovalGate:
                 f"Security hash mismatch: The plan payload was modified after human approval! (Expected {expected_hash[:12]}..., got {provided_hash[:12]}...)",
             )
 
-        # 6. Verify approved actions exist
+        # 6. Check HMAC signature for non-repudiation if provided (Item 4.4)
+        if "hmac_signature" in approval_decision:
+            secret = secret_key or self.signing_secret
+            expected_sig = self.compute_hmac_signature(
+                payload_hash=expected_hash,
+                reviewer_name=approval_decision.get("reviewer_name", ""),
+                secret_key=secret,
+            )
+            if approval_decision["hmac_signature"] != expected_sig:
+                return (
+                    False,
+                    "Non-repudiation HMAC mismatch: The approval signature does not authenticate the reviewer identity.",
+                )
+
+        # 7. Verify approved actions exist
         action_ids = {a["action_id"] for a in selected_option.get("actions", [])}
         for approved_id in approval_decision.get("approved_action_ids", []):
             if approved_id not in action_ids:

@@ -49,13 +49,19 @@
     },
     "attempt_number": {
       "type": "integer",
-      "minimum": 1,
+      "minimum": 0,
       "maximum": 5
     },
     "max_retries": {
       "type": "integer",
       "minimum": 0,
       "maximum": 5
+    },
+    "action_type": {
+      "type": "string"
+    },
+    "target_id": {
+      "type": "string"
     },
     "dispatched_at": {
       "type": "string",

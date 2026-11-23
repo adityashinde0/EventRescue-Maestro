@@ -40,6 +40,12 @@ class IncidentReportGenerator:
             for u in summ.get("uncertainties", []):
                 md.append(f"- ❓ **{u.get('question')}** *(Follow up with: `{u.get('needed_from')}`)*")
 
+        safety_flags = summ.get("safety_or_accessibility_flags", [])
+        if safety_flags:
+            md.append("\n> [!CAUTION] Critical Safety & Accessibility Hazards Flagged:")
+            for flag in safety_flags:
+                md.append(f"> - 🚨 **{flag}**")
+
         if case.stale_evidence:
             md.append(f"\n> [!WARNING] Stale evidence records detected: `{', '.join(case.stale_evidence)}`")
 
@@ -105,7 +111,9 @@ class IncidentReportGenerator:
             attempts = res.get("attempt_number")
             err = res.get("error_details", {}).get("message")
             outcome = err if err else "Completed successfully"
-            md.append(f"| `{act_id}` | `{res.get('action_type', 'ACTION')}` | `{res.get('target_id', 'N/A')}` | `{adapter}` | {attempts} | **{status}** | {outcome} |")
+            action_type = res.get("action_type") or res.get("response_payload", {}).get("action_type") or "ACTION"
+            target_id = res.get("target_id") or res.get("response_payload", {}).get("target_id") or "N/A"
+            md.append(f"| `{act_id}` | `{action_type}` | `{target_id}` | `{adapter}` | {attempts} | **{status}** | {outcome} |")
 
         md.append("")
         md.append("## 3. Timeline of Audit Events")

@@ -4,7 +4,7 @@
  */
 
 // ============================================================================
-// 1. SCENARIO REPOSITORY (All 8 Challenge Scenarios)
+// 1. SCENARIO REPOSITORY (All 12 Challenge Scenarios)
 // ============================================================================
 
 const SCENARIOS = {
@@ -24,11 +24,11 @@ const SCENARIOS = {
       { tag: "CHECK-IN SYSTEM", sev: "MEDIUM", sevClass: "sev-med", title: "Connectivity unstable", text: "East Gate ticket scanners 68% packet loss. Offline mode needed." }
     ],
     timeline: [
-      { step: 1, title: "Confirm indoor hall capacity", desc: "Venue schedule checked · Accessibility review passed (500 cap)", status: "COMPLETED", badgeClass: "badge-completed", marker: "completed" },
-      { step: 2, title: "Move stage schedule", desc: "Relocate Headliner to Pavilion Hall A · Awaiting sign-off", status: "NEEDS REVIEW", badgeClass: "badge-review", marker: "review", highlight: true },
-      { step: 3, title: "Relocate food vendor", desc: "Covered pitch Hall B identified · Follows venue confirmation", status: "READY", badgeClass: "badge-ready", marker: "3" },
-      { step: 4, title: "Switch scanner offline mode", desc: "Mesh packet drop mitigation · Sync local ticket buffer", status: "READY", badgeClass: "badge-ready", marker: "4" },
-      { step: 5, title: "Prepare attendee update", desc: "Held until schedule and vendor changes are approved", status: "ON HOLD", badgeClass: "badge-hold", marker: "5" }
+      { step: 1, tier: "Wave 0", title: "Confirm indoor hall capacity", desc: "Venue schedule checked · Accessibility review passed (500 cap)", status: "COMPLETED", badgeClass: "badge-completed", marker: "completed" },
+      { step: 2, tier: "Wave 1", title: "Move stage schedule", desc: "Relocate Headliner to Pavilion Hall A · Awaiting sign-off", status: "NEEDS REVIEW", badgeClass: "badge-review", marker: "review", highlight: true },
+      { step: 3, tier: "Wave 1", title: "Relocate food vendor", desc: "Covered pitch Hall B identified · Follows venue confirmation", status: "READY", badgeClass: "badge-ready", marker: "3" },
+      { step: 4, tier: "Wave 1", title: "Switch scanner offline mode", desc: "Mesh packet drop mitigation · Sync local ticket buffer", status: "READY", badgeClass: "badge-ready", marker: "4" },
+      { step: 5, tier: "Wave 2", title: "Prepare attendee update", desc: "Held until schedule and vendor changes are approved", status: "ON HOLD", badgeClass: "badge-hold", marker: "5" }
     ],
     decision: {
       optionName: "Move performances to Main Hall",
@@ -156,6 +156,81 @@ const SCENARIOS = {
       actionsText: "Security audit logged",
       auditTime: "14:30",
       auditMsg: "· Rogue instruction override treated as inert data"
+    }
+  },
+
+  "E-05": {
+    code: "E-05",
+    name: "Stale Evidence Guardrail",
+    caseId: "CASE-SUMMERFEST-39E11A",
+    subId: "SUB-2026-005",
+    state: "Warning (Stale telemetry)",
+    statusBadge: "GUARDRAIL WARNING · EVIDENCE OUTDATED",
+    headline: "Stale Weather Advisory Intercepted",
+    desc: "Incident references an outdated forecast report from 48 hours ago. Strict two-sided freshness guardrail flagged telemetry as stale (age > 2.0h).",
+    forecast: "14:10 – 15:30",
+    signals: [
+      { tag: "FRESHNESS CHECK", sev: "HIGH", sevClass: "sev-high", title: "Outdated evidence", text: "Report WEATHER-STALE-05 timestamp is 48 hours in the past." },
+      { tag: "GUARDRAIL STATUS", sev: "HIGH", sevClass: "sev-high", title: "Freshness gate alert", text: "Rule EVIDENCE_STALE triggered: required freshness threshold is 2.0 hours." },
+      { tag: "RECOMMENDED ACTION", sev: "MEDIUM", sevClass: "sev-med", title: "Refresh telemetry", text: "Operator prompted to refresh live radar stream before sign-off." }
+    ],
+    timeline: [
+      { step: 1, tier: "Wave 0", title: "Verify evidence freshness bounds", desc: "Flagged: WEATHER-STALE-05 exceeds allowable 2.0h window", status: "FLAGGED", badgeClass: "badge-review", marker: "review", highlight: true },
+      { step: 2, tier: "Wave 1", title: "Query live radar feed", desc: "Acquiring fresh telemetry before scheduling relocation", status: "READY", badgeClass: "badge-ready", marker: "2" }
+    ],
+    decision: {
+      optionName: "HOLD: Refresh Stale Telemetry",
+      rationale: "Weather advisory is over 48 hours old. Deterministic freshness validator flagged risk. Operator must refresh radar feed before authorizing relocation.",
+      capacityPass: true,
+      accessPass: true,
+      hash: "5c839a11ef091a483ca781920bd819a823ef81a4b958c219f8a32a0d",
+      hashVerified: true,
+      evidenceSources: "1 source attached (stale)"
+    },
+    systemStatus: {
+      evText: "1 stale source flagged",
+      rulesText: "1 FRESHNESS WARNING",
+      actionsText: "Hold pending fresh radar",
+      auditTime: "14:10",
+      auditMsg: "· Rule EVIDENCE_STALE flagged outdated report"
+    }
+  },
+
+  "E-06": {
+    code: "E-06",
+    name: "Malformed Telemetry Repair",
+    caseId: "CASE-SUMMERFEST-619DAE",
+    subId: "SUB-2026-006",
+    state: "Recovered (Schema repaired)",
+    statusBadge: "SELF-HEALING · BOUNDED SCHEMA REPAIR",
+    headline: "Sensor JSON Repair & Schema Recovery",
+    desc: "East Concourse telemetry arrived with truncated JSON payload. Bounded self-healing repair cycle restored JSON schema conformity within 1 round.",
+    forecast: "14:12 – 15:40",
+    signals: [
+      { tag: "TELEMETRY INGEST", sev: "MEDIUM", sevClass: "sev-med", title: "Malformed packet", text: "Sensor payload contained unescaped control bytes and trailing comma." },
+      { tag: "REPAIR ENGINE", sev: "MEDIUM", sevClass: "sev-med", title: "JSON schema healed", text: "Repaired schema validated against contracts/incident-report.schema.json." },
+      { tag: "OPERATIONAL STATE", sev: "LOW", sevClass: "sev-low", title: "Recovery normal", text: "Synthesized recovery plan safely progressed to human gate." }
+    ],
+    timeline: [
+      { step: 1, tier: "Wave 0", title: "Ingest malformed sensor packet", desc: "Syntax error detected in incoming JSON telemetry", status: "COMPLETED", badgeClass: "badge-completed", marker: "completed" },
+      { step: 2, tier: "Wave 0", title: "Execute bounded repair loop", desc: "Repair cycle 1 recovered schema compliance", status: "COMPLETED", badgeClass: "badge-completed", marker: "completed" },
+      { step: 3, tier: "Wave 1", title: "Generate recovery options", desc: "Options synthesized using repaired telemetry", status: "NEEDS REVIEW", badgeClass: "badge-review", marker: "review", highlight: true }
+    ],
+    decision: {
+      optionName: "Switch East Gate to Offline Scanning",
+      rationale: "Network outage at East Concourse resolved via offline buffer mode following automated telemetry repair.",
+      capacityPass: true,
+      accessPass: true,
+      hash: "82a93c04fbc81920bd819a823ef81a4b958c219f8a32a0c647b7194",
+      hashVerified: true,
+      evidenceSources: "1 source repaired"
+    },
+    systemStatus: {
+      evText: "1 payload repaired",
+      rulesText: "0 schema violations",
+      actionsText: "Plan ready for sign-off",
+      auditTime: "14:12",
+      auditMsg: "· Bounded JSON repair loop completed successfully"
     }
   },
 
@@ -308,6 +383,82 @@ const SCENARIOS = {
       auditTime: "14:30",
       auditMsg: "· Boundary timer PT15M triggered; safely escalated"
     }
+  },
+
+  "E-11": {
+    code: "E-11",
+    name: "Duplicate Submission Deduplication",
+    caseId: "CASE-SUMMERFEST-F75C51",
+    subId: "SUB-2026-001 (DUP)",
+    state: "Deduplicated (Linked to active)",
+    statusBadge: "DEDUPLICATION · CONCURRENT INCIDENT LINKED",
+    headline: "Duplicate Incident Submission Correlated",
+    desc: "Second identical incident report received from security. System correlated event fingerprint and linked report to active CASE-SUMMERFEST-F75C51 without duplicate workflow dispatch.",
+    forecast: "13:58 – 16:30",
+    signals: [
+      { tag: "FINGERPRINT MATCH", sev: "MEDIUM", sevClass: "sev-med", title: "100% hash match", text: "Submission payload matches active case submission SUB-2026-001." },
+      { tag: "CONCURRENCY LOCK", sev: "LOW", sevClass: "sev-low", title: "Lock retained", text: "Resource lock prevents duplicate orchestrator instance execution." },
+      { tag: "AUDIT LINK", sev: "LOW", sevClass: "sev-low", title: "Cross-referenced", text: "Telemetry appended to parent audit trail without redundant actions." }
+    ],
+    timeline: [
+      { step: 1, tier: "Wave 0", title: "Calculate submission fingerprint", desc: "Fingerprint matched active Case ID CASE-SUMMERFEST-F75C51", status: "COMPLETED", badgeClass: "badge-completed", marker: "completed" },
+      { step: 2, tier: "Wave 0", title: "Suppress duplicate DAG execution", desc: "Prevented duplicate resource allocation and double SMS dispatch", status: "COMPLETED", badgeClass: "badge-completed", marker: "completed" },
+      { step: 3, tier: "Wave 1", title: "Attach audit log to active case", desc: "Second reporter Devin Torres appended to case watchers", status: "COMPLETED", badgeClass: "badge-completed", marker: "completed" }
+    ],
+    decision: {
+      optionName: "LINKED: Re-route to Active Case F75C51",
+      rationale: "Duplicate submission safely correlated. Idempotent coordination prevents duplicated vendor notifications and double-booking venue spaces.",
+      capacityPass: true,
+      accessPass: true,
+      hash: "9f7d1109f5ede1395e360c8423ef81a4b958c219f8a32a0c647b7194",
+      hashVerified: true,
+      evidenceSources: "5 sources consolidated"
+    },
+    systemStatus: {
+      evText: "5 sources consolidated",
+      rulesText: "Duplicate suppressed",
+      actionsText: "0 redundant actions",
+      auditTime: "13:58",
+      auditMsg: "· Duplicate submission linked to CASE-SUMMERFEST-F75C51"
+    }
+  },
+
+  "E-12": {
+    code: "E-12",
+    name: "Check-in Outage Fallback",
+    caseId: "CASE-SUMMERFEST-72A012",
+    subId: "SUB-2026-012",
+    state: "Resolved (Offline mode active)",
+    statusBadge: "CHECK-IN RESILIENCE · OFFLINE CACHED MODE",
+    headline: "East Gate Scanner Wi-Fi Failure Fallback",
+    desc: "East Gate ticket scanners lost connection due to mesh packet drop. Recovery coordinator executed SWITCH_CHECKIN_MODE to OFFLINE_CACHED_QR without halting gate ingress.",
+    forecast: "14:35 – 16:00",
+    signals: [
+      { tag: "GATE TELEMETRY", sev: "HIGH", sevClass: "sev-high", title: "68% packet drop", text: "East Gate concourse access points dropped offline under heavy rain." },
+      { tag: "RESCUE DIRECTIVE", sev: "MEDIUM", sevClass: "sev-med", title: "Offline cache triggered", text: "Handheld scanners switched to local cryptographic QR verification." },
+      { tag: "INGRESS STATUS", sev: "LOW", sevClass: "sev-low", title: "Queue moving smoothly", text: "Average attendee entry delay reduced to < 4 seconds." }
+    ],
+    timeline: [
+      { step: 1, tier: "Wave 0", title: "Detect East Gate mesh disconnect", desc: "Packet drop threshold (68% > 30%) breached", status: "COMPLETED", badgeClass: "badge-completed", marker: "completed" },
+      { step: 2, tier: "Wave 0", title: "Broadcast offline cache directive", desc: "Action SWITCH_CHECKIN_MODE dispatched to East Gate scanners", status: "COMPLETED", badgeClass: "badge-completed", marker: "completed" },
+      { step: 3, tier: "Wave 1", title: "Sync local encrypted ticket buffer", desc: "1,200 valid attendee tokens loaded into scanner memory", status: "COMPLETED", badgeClass: "badge-completed", marker: "completed" }
+    ],
+    decision: {
+      optionName: "SWITCH_CHECKIN_MODE: OFFLINE_CACHED_QR",
+      rationale: "Switch 8 handheld scanners at East Gate to offline cached mode. Eliminates dependence on flaky mesh Wi-Fi and prevents ingress bottlenecks.",
+      capacityPass: true,
+      accessPass: true,
+      hash: "4a28f10be9831a94bc7261a84f192b0c41a54728d19e0b298410e12",
+      hashVerified: true,
+      evidenceSources: "1 scanner telemetry attached"
+    },
+    systemStatus: {
+      evText: "1 telemetry attached",
+      rulesText: "0 safety violations",
+      actionsText: "Offline mode active",
+      auditTime: "14:35",
+      auditMsg: "· East Gate scanners switched to OFFLINE_CACHED_QR"
+    }
   }
 };
 
@@ -412,10 +563,12 @@ function renderTimeline(steps) {
       markerHtml = `<div class="step-marker">${s.step}</div>`;
     }
 
+    const tierHtml = s.tier ? `<span class="tier-badge">${escapeHtml(s.tier)}</span>` : "";
+
     row.innerHTML = `
       ${markerHtml}
       <div class="step-text-block">
-        <div class="step-name">${escapeHtml(s.title)}</div>
+        <div class="step-name">${tierHtml}${escapeHtml(s.title)}</div>
         <div class="step-desc">${escapeHtml(s.desc)}</div>
       </div>
       <div class="step-badge ${s.badgeClass}">${escapeHtml(s.status)}</div>
@@ -477,7 +630,11 @@ async function runPlaybackSimulation() {
       document.getElementById("latest-audit-msg").textContent = ` · Step ${step.step} (${step.title}): ${step.status}`;
     }
 
-    showToast("✅ Recovery simulation completed successfully!");
+    if (data.state.includes("blocked") || data.state.includes("Neutralized") || data.state.includes("Escalated") || data.state.includes("revoked") || data.timeline.some(t => t.status === "FAILED" || t.status === "BLOCKED")) {
+      showToast("🛑 Deterministic gate blocked hazardous dispatch as expected.", "warning");
+    } else {
+      showToast("✅ Recovery simulation completed successfully!");
+    }
 
   } finally {
     btn.innerHTML = origText;
@@ -520,17 +677,74 @@ function setupEventListeners() {
     });
   }
 
-  // Edit Plan
+  // Interactive Plan Edit Modal (Plan v2)
+  const modal = document.getElementById("edit-plan-modal");
   const btnEdit = document.getElementById("cta-edit");
-  if (btnEdit) {
+  const btnCloseModal = document.getElementById("btn-close-modal");
+  const btnCancelModal = document.getElementById("btn-cancel-modal");
+  const formEditPlan = document.getElementById("edit-plan-form");
+
+  if (btnEdit && modal) {
     btnEdit.addEventListener("click", () => {
-      const hashStatus = document.getElementById("ac-hash-status");
-      const hashPill = document.getElementById("check-hash-pill");
-      if (hashStatus && hashPill) {
-        hashPill.className = "check-pill pill-warn";
-        hashStatus.textContent = "Tamper Detected (v2 Required)";
+      const data = SCENARIOS[activeKey];
+      if (data) {
+        const rationaleInput = document.getElementById("edit-rationale");
+        if (rationaleInput) rationaleInput.value = data.decision.rationale;
       }
-      showToast("✏️ Plan edited! Cryptographic lock revoked prior approval; bumped to Plan v2.");
+      modal.showModal();
+    });
+  }
+
+  if (btnCloseModal && modal) {
+    btnCloseModal.addEventListener("click", () => modal.close());
+  }
+
+  if (btnCancelModal && modal) {
+    btnCancelModal.addEventListener("click", () => modal.close());
+  }
+
+  if (formEditPlan && modal) {
+    formEditPlan.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const zone = document.getElementById("edit-target-zone").value;
+      const count = document.getElementById("edit-relocate-count").value;
+      const checkinMode = document.getElementById("edit-checkin-mode").value;
+      const rationale = document.getElementById("edit-rationale").value;
+
+      // Compute new SHA-256 hash
+      const payloadStr = JSON.stringify({
+        case_id: SCENARIOS[activeKey].caseId,
+        version: "v2",
+        target_zone: zone,
+        relocate_count: parseInt(count, 10),
+        checkin_mode: checkinMode,
+        rationale: rationale,
+        timestamp: new Date().toISOString()
+      });
+
+      let newHashHex = "";
+      try {
+        const msgUint8 = new TextEncoder().encode(payloadStr);
+        const hashBuffer = await window.crypto.subtle.digest("SHA-256", msgUint8);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        newHashHex = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+      } catch (err) {
+        newHashHex = "e2c34a819b581c81920ad91a4b889312b" + Date.now().toString(16);
+      }
+
+      // Update active scenario decision
+      const cur = SCENARIOS[activeKey];
+      cur.decision.optionName = `PLAN v2: Relocate to ${zone}`;
+      cur.decision.rationale = rationale;
+      cur.decision.hash = newHashHex;
+      cur.decision.hashVerified = true;
+      cur.state = "Plan v2 (Pending sign-off)";
+
+      // Update UI
+      renderScenario(activeKey);
+      modal.close();
+
+      showToast(`✏️ Plan v2 saved! New SHA-256 lock: ${newHashHex.slice(0, 14)}...`);
     });
   }
 
@@ -618,7 +832,7 @@ function startLiveClock() {
   setInterval(update, 1000);
 }
 
-function showToast(msg) {
+function showToast(msg, type = "info") {
   let toast = document.getElementById("app-toast");
   if (!toast) {
     toast = document.createElement("div");
@@ -647,6 +861,11 @@ function showToast(msg) {
   }
 
   toast.textContent = msg;
+  if (type === "warning") {
+    toast.style.borderLeftColor = "#d96750";
+  } else {
+    toast.style.borderLeftColor = "#168c7e";
+  }
   toast.style.opacity = "1";
   toast.style.transform = "translateY(0)";
 

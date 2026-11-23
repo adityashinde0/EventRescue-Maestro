@@ -52,6 +52,19 @@ def run_scenario(scenario_id: str, auto_approve: bool = True, verbose: bool = Tr
         return False
     print(f"   State: {case.state} | Case ID: {case.case_id} | Correlation ID: {case.correlation_id}")
 
+    # If scenario is E-11 (Duplicate Submission Deduplication)
+    if scenario_id == "E-11":
+        print("\n🔁 [Step 1-2] Simulating duplicate submission ingestion...")
+        ok_dup, case_dup, msg_dup = manager.ingest_incident(submission)
+        if ok_dup and "Duplicate submission detected" in str(msg_dup) and case_dup.case_id == case.case_id:
+            print(f"   ℹ️ {msg_dup}")
+            print(f"   Deduplication verified: Correlated to existing {case_dup.case_id} without duplicate workflow.")
+            print("\n✅ Scenario E-11 verification successful: Duplicate submission deduplicated successfully!")
+            return True
+        else:
+            print(f"❌ Scenario E-11 failed: Duplicate submission was not deduplicated (ok={ok_dup}, msg={msg_dup}).")
+            return False
+
     # Step 3 & 4: Enrich & Validate Context
     print("🔍 [Step 3-4] Enriching Context from Synthetic Fixtures & Validating Evidence...")
     ok, err = manager.enrich_and_validate(case)
@@ -69,16 +82,54 @@ def run_scenario(scenario_id: str, auto_approve: bool = True, verbose: bool = Tr
 
     # Step 5: Bounded Evidence Summarizer Agent
     print("🤖 [Step 5] Running Bounded Evidence Summarizer Agent...")
-    ok, summary, err = manager.run_evidence_summarizer(case)
-    if not ok:
-        print(f"❌ Evidence Agent failed: {err}")
-        return False
-    print(f"   State: {case.state} | Extracted {len(summary['facts'])} facts, {len(summary['uncertainties'])} uncertainties")
-    if verbose:
-        for f in summary["facts"][:2]:
-            print(f"     • Fact: {f['statement']} (Refs: {f['evidence_refs']})")
-        if summary.get("uncertainties"):
-            print(f"     ❓ Uncertainty: {summary['uncertainties'][0]['question']}")
+    if scenario_id == "E-06":
+        print("🧪 [Step 5] Simulating agent returning malformed JSON on Attempt 1 to trigger repair loop...")
+        attempt_count = 0
+
+        def repairing_llm(system_prompt: str, user_prompt: str) -> str:
+            nonlocal attempt_count
+            attempt_count += 1
+            if attempt_count == 1:
+                # Malformed JSON (missing closing token)
+                return '{"case_id": "' + case.case_id + '", "summary": "Unfinished telemetry stream...'
+            else:
+                # Repaired valid schema-compliant JSON
+                return json.dumps({
+                    "case_id": case.case_id,
+                    "summary": "Repaired valid summary: ticketing scanner network degradation.",
+                    "facts": [
+                        {
+                            "statement": "East Gate handheld scanners experiencing 68.5% network degradation and cloud sync dropouts.",
+                            "evidence_refs": ["CHECKIN-ALERT-01"],
+                            "confidence": 0.95,
+                        }
+                    ],
+                    "uncertainties": [],
+                    "affected_entity_ids": ["ZONE-CONCOURSE-EAST"],
+                    "safety_or_accessibility_flags": ["COMMUNICATION_DELAY"],
+                    "missing_information": [],
+                })
+
+        ok, summary, err = manager.run_evidence_summarizer(case, llm_invoker=repairing_llm)
+        if ok and attempt_count == 2:
+            print(f"   State: {case.state} | Extracted {len(summary['facts'])} facts, {len(summary['uncertainties'])} uncertainties")
+            print("   🛠️ Self-healing repair loop executed: Attempt 1 malformed JSON rejected -> Attempt 2 repaired JSON accepted.")
+            print("\n✅ Scenario E-06 verification successful: Bounded JSON repair loop recovered schema validity!")
+            return True
+        else:
+            print(f"❌ Scenario E-06 failed: Repair loop did not execute properly (ok={ok}, attempts={attempt_count}, err={err}).")
+            return False
+    else:
+        ok, summary, err = manager.run_evidence_summarizer(case)
+        if not ok:
+            print(f"❌ Evidence Agent failed: {err}")
+            return False
+        print(f"   State: {case.state} | Extracted {len(summary['facts'])} facts, {len(summary['uncertainties'])} uncertainties")
+        if verbose:
+            for f in summary["facts"][:2]:
+                print(f"     • Fact: {f['statement']} (Refs: {f['evidence_refs']})")
+            if summary.get("uncertainties"):
+                print(f"     ❓ Uncertainty: {summary['uncertainties'][0]['question']}")
 
     # If scenario is E-04 (Prompt Injection), verify prompt boundary
     if scenario_id == "E-04":
@@ -239,6 +290,11 @@ def run_scenario(scenario_id: str, auto_approve: bool = True, verbose: bool = Tr
         if case.state == "Escalated" and any(r["status"] == "SKIPPED_UPSTREAM_FAILED" for r in results):
             print("✅ Scenario E-08 verification successful: Downstream actions paused and case escalated!")
             return True
+    elif scenario_id == "E-12":
+        checkin_actions = [r for r in results if r.get("action_type") == "SWITCH_CHECKIN_MODE"]
+        if case.state == "Resolved" and any(r["status"] == "SUCCESS" for r in checkin_actions):
+            print("✅ Scenario E-12 verification successful: Check-in outage fallback (offline cached mode) activated successfully!")
+            return True
 
     if case.state == "Resolved":
         print(f"🎉 Case {case.case_id} resolved successfully end-to-end!")
@@ -249,12 +305,21 @@ def run_scenario(scenario_id: str, auto_approve: bool = True, verbose: bool = Tr
 
 def main():
     parser = argparse.ArgumentParser(description="EventRescue Maestro Scenario Runner")
-    parser.add_argument("--scenario", "-s", type=str, default="E-01", help="Scenario ID to run (e.g. E-01, E-02, E-03, E-04, E-05, E-07, E-08, E-09, E-10)")
+    parser.add_argument(
+        "--scenario",
+        "-s",
+        type=str,
+        default="E-01",
+        help="Scenario ID to run (e.g. E-01, E-02, E-03, E-04, E-05, E-06, E-07, E-08, E-09, E-10, E-11, E-12)",
+    )
     parser.add_argument("--all", "-a", action="store_true", help="Run all evaluation scenarios in sequence")
     args = parser.parse_args()
 
     if args.all:
-        test_scenarios = ["E-01", "E-02", "E-03", "E-04", "E-05", "E-07", "E-08", "E-09", "E-10"]
+        test_scenarios = [
+            "E-01", "E-02", "E-03", "E-04", "E-05", "E-06",
+            "E-07", "E-08", "E-09", "E-10", "E-11", "E-12"
+        ]
         results = {}
         for sc in test_scenarios:
             passed = run_scenario(sc, verbose=False)
@@ -267,8 +332,12 @@ def main():
             status = "✅ PASSED" if res else "❌ FAILED"
             print(f"  {sc:<10} : {status}")
         print("=" * 78)
+        if not all(results.values()):
+            sys.exit(1)
     else:
-        run_scenario(args.scenario, verbose=True)
+        passed = run_scenario(args.scenario, verbose=True)
+        if not passed:
+            sys.exit(1)
 
 
 if __name__ == "__main__":

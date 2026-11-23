@@ -182,6 +182,97 @@ class TestEndToEndDeterministic(unittest.TestCase):
         self.assertEqual(case1.case_id, case2.case_id)
         self.assertIn("Duplicate submission detected", msg2)
 
+    def test_e12_checkin_outage_fallback(self):
+        submission = {
+            "submission_id": "SUB-2026-012",
+            "event_id": "EVT-SUMMERFEST-2026",
+            "incident_category": "TECHNICAL_OUTAGE",
+            "severity": "HIGH",
+            "headline": "East Gate scanner failure triggers offline cached mode",
+            "description": "East Gate concourse Wi-Fi failure triggers offline barcode scan fallback.",
+            "reported_by": {
+                "role": "SYSTEM_MONITOR",
+                "name": "Devin Torres (Synthetic)"
+            },
+            "reported_at": "2026-11-21T14:35:00+05:30",
+            "evidence_refs": ["CHECKIN-ALERT-01"]
+        }
+        ok, case, _ = self.manager.ingest_incident(submission)
+        self.assertTrue(ok)
+        self.assertIsNotNone(case)
+
+        # Enrich and Validate
+        val_ok, val_err = self.manager.enrich_and_validate(case)
+        self.assertTrue(val_ok)
+        self.assertEqual(case.state, "Validated")
+
+        # Plan with SWITCH_CHECKIN_MODE
+        recovery_plan = {
+            "case_id": case.case_id,
+            "plan_version": 1,
+            "options": [
+                {
+                    "option_id": "OPT-1",
+                    "title": "East Gate Offline Cached QR Scanning Fallback",
+                    "rationale": "Switch East Gate scanners to offline cached QR mode to avoid network packet drop bottleneck.",
+                    "tradeoffs": ["Eliminates mesh network reliance", "Requires batch sync post-event"],
+                    "assumptions": ["Handheld scanners have local flash cache available"],
+                    "actions": [
+                        {
+                            "action_id": "ACT-12-1",
+                            "action_type": "SWITCH_CHECKIN_MODE",
+                            "target_id": "ZONE-CONCOURSE-EAST",
+                            "description": "Switch East Gate scanners to offline cached QR mode",
+                            "proposed_payload": {
+                                "zone_id": "ZONE-CONCOURSE-EAST",
+                                "mode": "OFFLINE_CACHED_QR",
+                            },
+                            "depends_on": [],
+                            "evidence_refs": ["CHECKIN-ALERT-01"],
+                            "risk_flags": ["HIGH_CONSEQUENCE"],
+                        }
+                    ],
+                }
+            ],
+            "recommended_option_id": "OPT-1",
+            "requires_human_review": True,
+            "reason_for_review": "Switches gate scanner authentication mode.",
+        }
+
+        # Check feasibility
+        passed, violations = self.manager.check_plan_feasibility(case, recovery_plan)
+        self.assertTrue(passed)
+        self.assertEqual(len(violations), 0)
+        self.assertEqual(case.state, "PlanReady")
+
+        # Approval
+        selected_option = recovery_plan["options"][0]
+        payload_hash = ApprovalGate.compute_payload_hash(selected_option)
+        decision = {
+            "approval_id": "APP-2026-E12-01",
+            "case_id": case.case_id,
+            "plan_version": 1,
+            "selected_option_id": "OPT-1",
+            "reviewer_role": "EVENT_LEAD",
+            "reviewer_name": "Marcus Vance (Synthetic)",
+            "decision": "APPROVE",
+            "approved_action_ids": ["ACT-12-1"],
+            "payload_hash": payload_hash,
+            "comments": "Approved offline QR scanner switch for East Gate.",
+            "decided_at": "2026-11-21T14:38:00+05:30",
+        }
+        auth_ok, auth_err = self.manager.authorize_and_approve(case, decision)
+        self.assertTrue(auth_ok)
+        self.assertEqual(case.state, "Approved")
+
+        # Execute
+        all_success, results = self.manager.execute_plan(case)
+        self.assertTrue(all_success)
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["action_type"], "SWITCH_CHECKIN_MODE")
+        self.assertEqual(results[0]["status"], "SUCCESS")
+        self.assertEqual(case.state, "Resolved")
+
 
 if __name__ == "__main__":
     unittest.main()

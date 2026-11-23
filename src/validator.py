@@ -13,6 +13,7 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
 SCHEMAS_DIR = Path(__file__).resolve().parent.parent / "contracts"
+DATA_DIR = Path(__file__).resolve().parent.parent / "synthetic-data"
 
 
 STATIC_EVIDENCE_TYPES = {
@@ -20,6 +21,15 @@ STATIC_EVIDENCE_TYPES = {
     "AUDIT_REPORT",
     "VENUE_SPECIFICATION",
     "CONTRACTUAL_AGREEMENT",
+}
+
+REQUIRED_ACCESSIBLE_FEATURES = {
+    "STEP_FREE",
+    "STEP_FREE_ACCESS",
+    "RAMP_ACCESS",
+    "ELEVATOR",
+    "ELEVATOR_ACCESS",
+    "PAVED_PATHWAYS",
 }
 
 
@@ -90,6 +100,9 @@ class Validator:
         age = ref_time - pub_time
         age_hours = age.total_seconds() / 3600.0
 
+        if age_hours < -0.05:
+            return False, f"Evidence timestamp is in the future: {published_str} (clock skew: {age_hours:.2f}h)"
+
         if age_hours > effective_limit_hours:
             return False, f"Evidence is stale: published {age_hours:.1f} hours ago (limit: {effective_limit_hours}h)"
         return True, None
@@ -140,6 +153,7 @@ class Validator:
         action: Dict[str, Any],
         venue_zones: Dict[str, Dict[str, Any]],
         schedule_items: Dict[str, Dict[str, Any]],
+        vendors: Optional[Dict[str, Dict[str, Any]]] = None,
     ) -> Tuple[bool, Optional[str], Optional[str]]:
         """
         Evaluate feasibility of an individual action against deterministic rules.
@@ -148,11 +162,19 @@ class Validator:
         action_type = action.get("action_type")
         payload = action.get("proposed_payload", {})
 
-        # Rule 1: Capacity check
+        # Lazy load vendors if not provided
+        if vendors is None and (DATA_DIR / "vendors.json").exists():
+            try:
+                with open(DATA_DIR / "vendors.json", "r", encoding="utf-8") as f:
+                    vendors = {v["vendor_id"]: v for v in json.load(f)}
+            except Exception:
+                vendors = {}
+
+        # 1. MOVE_SCHEDULE_ITEM: Capacity, Certified Step-Free Access, Cumulative Collisions
         if action_type == "MOVE_SCHEDULE_ITEM":
             to_zone_id = payload.get("to_zone_id") or payload.get("new_zone_id")
             sched_id = action.get("target_id") or payload.get("schedule_item_id")
-            
+
             if not to_zone_id or to_zone_id not in venue_zones:
                 return False, "UNKNOWN_ZONE", f"Target zone '{to_zone_id}' does not exist"
 
@@ -165,6 +187,7 @@ class Validator:
                 audience = schedule_items[sched_id].get("audience_estimate", 0)
             audience = audience or 0
 
+            # Rule 1: Capacity check
             if audience > zone_capacity:
                 return (
                     False,
@@ -172,16 +195,44 @@ class Validator:
                     f"{to_zone_id} maximum capacity is {zone_capacity}, which is less than requested {audience} attendees.",
                 )
 
-            # Rule 2: Accessibility check
+            # Rule 2: Certified Accessibility Check (Item 3.1)
             accessibility_features = target_zone.get("accessibility_features", [])
-            if not accessibility_features:
+            has_certified_access = any(f in REQUIRED_ACCESSIBLE_FEATURES for f in accessibility_features)
+            if not has_certified_access:
                 return (
                     False,
                     "ACCESSIBILITY_VIOLATION",
-                    f"{to_zone_id} lacks wheelchair access and step-free ingress.",
+                    f"{to_zone_id} lacks wheelchair access and certified step-free ingress.",
                 )
 
-        # Rule 3: Vendor relocation pitch and power compatibility
+            # Rule 3: Cumulative Capacity & Schedule Overlap Collision Detection (Item 3.2)
+            if sched_id in schedule_items:
+                target_slot = schedule_items[sched_id]
+                try:
+                    slot_start = datetime.datetime.fromisoformat(target_slot.get("start_at", ""))
+                    slot_end = datetime.datetime.fromisoformat(target_slot.get("end_at", ""))
+                    cumulative_audience = audience
+
+                    for other_sid, other_slot in schedule_items.items():
+                        if other_sid == sched_id:
+                            continue
+                        if other_slot.get("zone_id") == to_zone_id:
+                            o_start = datetime.datetime.fromisoformat(other_slot.get("start_at", ""))
+                            o_end = datetime.datetime.fromisoformat(other_slot.get("end_at", ""))
+                            # Intersecting intervals
+                            if slot_start < o_end and slot_end > o_start:
+                                cumulative_audience += other_slot.get("audience_estimate", 0)
+
+                    if cumulative_audience > zone_capacity:
+                        return (
+                            False,
+                            "CUMULATIVE_CAPACITY_EXCEEDED",
+                            f"{to_zone_id} cumulative concurrent audience ({cumulative_audience}) exceeds maximum capacity ({zone_capacity}).",
+                        )
+                except Exception:
+                    pass
+
+        # 2. RELOCATE_VENDOR: Allowed uses and 3-Phase Power verification (Item 3.3)
         elif action_type == "RELOCATE_VENDOR":
             to_zone_id = payload.get("to_zone_id")
             if not to_zone_id or to_zone_id not in venue_zones:
@@ -195,6 +246,68 @@ class Validator:
                     f"{to_zone_id} does not allow food/vendor installations.",
                 )
 
+            vendor_id = payload.get("vendor_id") or action.get("target_id")
+            if vendors and vendor_id in vendors:
+                vendor_data = vendors[vendor_id]
+                reqs = vendor_data.get("requirements", [])
+                zone_power = target_zone.get("power_supplies", [])
+                for r in reqs:
+                    if "POWER" in r or "PHASE" in r:
+                        clean_req = r.replace("_POWER", "")
+                        if clean_req not in zone_power:
+                            return (
+                                False,
+                                "ELECTRICAL_INCOMPATIBILITY",
+                                f"Zone '{to_zone_id}' lacks required electrical supply '{clean_req}' for vendor '{vendor_id}' (available: {zone_power}).",
+                            )
+
+        # 3. CONFIRM_ZONE_STATUS (Item 3.4)
+        elif action_type == "CONFIRM_ZONE_STATUS":
+            zid = payload.get("zone_id") or action.get("target_id")
+            if not zid or zid not in venue_zones:
+                return False, "UNKNOWN_ZONE", f"Target zone '{zid}' does not exist in venue registry."
+            if venue_zones[zid].get("status") != "ACTIVE":
+                return False, "ZONE_INACTIVE", f"Target zone '{zid}' is currently decommissioned or inactive."
+
+        # 4. SWITCH_CHECKIN_MODE (Item 3.4)
+        elif action_type == "SWITCH_CHECKIN_MODE":
+            zid = payload.get("zone_id") or action.get("target_id")
+            if zid and zid not in venue_zones:
+                return False, "UNKNOWN_ZONE", f"Target zone '{zid}' does not exist for scanner switch."
+            mode = payload.get("mode", "OFFLINE_CACHED_QR")
+            allowed_modes = {"ONLINE", "OFFLINE_CACHED_QR", "OFFLINE_EMERGENCY"}
+            if mode not in allowed_modes:
+                return False, "INVALID_CHECKIN_MODE", f"Check-in mode '{mode}' must be one of {allowed_modes}."
+
+        # 5. STAGE_ATTENDEE_UPDATE (Item 3.4)
+        elif action_type == "STAGE_ATTENDEE_UPDATE":
+            body = payload.get("body", "")
+            if not body and not payload.get("headline"):
+                return False, "EMPTY_ANNOUNCEMENT", "Public announcement update requires non-empty body or headline."
+            if len(body) > 1000:
+                return False, "ANNOUNCEMENT_TOO_LONG", f"Announcement body exceeds 1000 character limit ({len(body)} chars)."
+
+        # 6. PUBLISH_ATTENDEE_UPDATE (Item 3.4)
+        elif action_type == "PUBLISH_ATTENDEE_UPDATE":
+            channels = payload.get("channels", ["SMS_ALERT"])
+            if not channels:
+                return False, "NO_DISTRIBUTION_CHANNELS", "Public distribution requires at least one target channel."
+
+        # 7. DISPATCH_VENDOR_NOTICE (Item 3.4)
+        elif action_type == "DISPATCH_VENDOR_NOTICE":
+            vid = payload.get("vendor_id") or action.get("target_id")
+            if not vid:
+                return False, "MISSING_TARGET_VENDOR", "Vendor dispatch action must specify a target vendor ID."
+
+        # 8. DISPATCH_SAFETY_INSPECTOR (Item 3.4)
+        elif action_type == "DISPATCH_SAFETY_INSPECTOR":
+            zid = payload.get("zone_id") or action.get("target_id")
+            if zid and zid not in venue_zones:
+                return False, "UNKNOWN_ZONE", f"Target zone '{zid}' does not exist for inspector dispatch."
+
+        else:
+            return False, "UNSUPPORTED_ACTION_TYPE", f"Action type '{action_type}' is not allowlisted."
+
         return True, None, None
 
     def validate_plan_feasibility(
@@ -202,6 +315,7 @@ class Validator:
         plan: Dict[str, Any],
         venue_zones: Dict[str, Dict[str, Any]],
         schedule_items: Dict[str, Dict[str, Any]],
+        vendors: Optional[Dict[str, Dict[str, Any]]] = None,
     ) -> Tuple[bool, List[Dict[str, Any]]]:
         """
         Validate feasibility of all options and actions in a recovery plan.
@@ -223,7 +337,7 @@ class Validator:
 
             # Action feasibility checks
             for act in actions:
-                passed, rule, msg = self.check_action_feasibility(act, venue_zones, schedule_items)
+                passed, rule, msg = self.check_action_feasibility(act, venue_zones, schedule_items, vendors)
                 if not passed:
                     violations.append({
                         "option_id": opt_id,

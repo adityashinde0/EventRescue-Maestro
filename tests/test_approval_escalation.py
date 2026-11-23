@@ -102,6 +102,39 @@ class TestApprovalEscalation(unittest.TestCase):
         self.assertIn("Action Execution Audit Matrix", content)
         self.assertIn("Timeline of Audit Events", content)
 
+    def test_hmac_non_repudiation_verification(self):
+        from src.approval_gate import ApprovalGate
+        gate = ApprovalGate()
+        case = self._setup_active_case()
+        opt = case.active_plan["options"][0]
+        hash_val = ApprovalGate.compute_payload_hash(opt)
+        valid_sig = ApprovalGate.compute_hmac_signature(hash_val, "Priya Sharma")
+
+        decision = {
+            "approval_id": f"APP-{case.case_id[-8:]}",
+            "case_id": case.case_id,
+            "plan_version": 1,
+            "selected_option_id": opt["option_id"],
+            "reviewer_role": "EVENT_LEAD",
+            "reviewer_name": "Priya Sharma",
+            "decision": "APPROVE",
+            "approved_action_ids": [a["action_id"] for a in opt["actions"]],
+            "payload_hash": hash_val,
+            "hmac_signature": valid_sig,
+            "comments": "Signed with HMAC non-repudiation key",
+            "decided_at": "2026-11-21T14:15:00+05:30",
+        }
+        ok, err = gate.verify_approval(decision, opt, 1)
+        self.assertTrue(ok)
+        self.assertIsNone(err)
+
+        # Tampered signature should fail
+        tampered_dec = dict(decision)
+        tampered_dec["hmac_signature"] = "a" * 64
+        ok_bad, err_bad = gate.verify_approval(tampered_dec, opt, 1)
+        self.assertFalse(ok_bad)
+        self.assertIn("Non-repudiation HMAC mismatch", err_bad)
+
 
 if __name__ == "__main__":
     unittest.main()

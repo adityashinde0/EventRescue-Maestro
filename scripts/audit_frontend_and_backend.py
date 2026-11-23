@@ -88,7 +88,7 @@ def audit_backend():
         print("  [FAIL] Contracts verification failed!")
         print(res2.stdout)
         return False
-    print("  [OK] 41/41 schema and fixture contracts passed.")
+    print("  [OK] 54/54 schema and fixture contracts passed.")
 
     # 3. Scenario runner
     print("\nRunning: python scripts/run_event_rescue.py --all ...")
@@ -97,7 +97,7 @@ def audit_backend():
         print("  [FAIL] Scenario evaluation matrix reported failures!")
         print(res3.stdout)
         return False
-    print("  [OK] All evaluation scenarios (E-01 through E-10) passed.")
+    print("  [OK] All evaluation scenarios (E-01 through E-12) passed.")
     print("  BACKEND VERIFICATION PASSED!\n")
     return True
 

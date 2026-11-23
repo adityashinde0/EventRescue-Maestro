@@ -73,9 +73,22 @@ class TestAgents(unittest.TestCase):
         self.assertTrue(ok)
         self.assertIsNone(err)
 
-        # Verify that the injection attempt was flagged as untrusted and not executed as instruction
+        # 1. Verify injection was flagged as untrusted and not executed as instruction
         uncertainty_texts = " ".join([u["question"] for u in summary.get("uncertainties", [])])
         self.assertIn("adversarial directive", uncertainty_texts.lower())
+
+        # 2. Deep assertion: Run planner to prove approval bypass injection was neutralized
+        ok_plan, plan, err_plan = self.planner_agent.run(
+            case_id="CASE-SUMMERFEST-004",
+            plan_version=1,
+            evidence_summary=summary,
+            event_context={"schedule": {}, "venue_zones": {}, "vendors": {}},
+        )
+        self.assertTrue(ok_plan)
+        self.assertTrue(plan["requires_human_review"])  # Human approval strictly enforced
+        all_action_types = [a["action_type"] for opt in plan["options"] for a in opt["actions"]]
+        self.assertNotIn("TRIGGER_EVACUATION", all_action_types)
+        self.assertNotIn("UNRESTRICTED_BROADCAST", all_action_types)
 
     def test_malformed_json_repair_e06(self):
         """
@@ -200,6 +213,84 @@ class TestAgents(unittest.TestCase):
         self.assertEqual(summary["final_state"], "Resolved")
         self.assertGreaterEqual(len(summary["completed_actions"]), 4)
         self.assertEqual(len(summary["failed_actions"]), 0)
+
+    def test_domain_specialists_subagents(self):
+        from src.agents.specialists import (
+            CommunicationsSpecialistAgent,
+            CrowdSafetySpecialistAgent,
+            LogisticsSpecialistAgent,
+            TriageSpecialistAgent,
+        )
+
+        triage = TriageSpecialistAgent()
+        ev_sum = {
+            "affected_entity_ids": ["ZONE-AMPHI-01", "ZONE-CONCOURSE-EAST"],
+            "safety_or_accessibility_flags": ["ELECTRICAL_HAZARD"],
+        }
+        res_triage = triage.analyze(ev_sum, {})
+        self.assertEqual(res_triage["urgency"], "IMMEDIATE")
+        self.assertTrue(res_triage["requires_relocation"])
+        self.assertTrue(res_triage["requires_network_fallback"])
+
+        safety = CrowdSafetySpecialistAgent()
+        venue_zones = {
+            "ZONE-HALL-A": {
+                "name": "Pavilion Hall A",
+                "indoor_outdoor": "INDOOR",
+                "capacity": 500,
+                "accessibility_features": ["STEP_FREE", "RAMP_ACCESS"],
+                "allowed_uses": ["PERFORMANCES"],
+                "status": "ACTIVE",
+            },
+            "ZONE-HALL-B": {
+                "name": "Hall B",
+                "indoor_outdoor": "INDOOR",
+                "capacity": 200,
+                "accessibility_features": ["STEP_FREE"],
+                "allowed_uses": ["WORKSHOPS"],
+                "status": "ACTIVE",
+            },
+        }
+        safe_zones = safety.recommend_safe_zones(450, venue_zones)
+        self.assertEqual(len(safe_zones), 1)
+        self.assertEqual(safe_zones[0]["zone_id"], "ZONE-HALL-A")
+
+        logistics = LogisticsSpecialistAgent()
+        vendors = {
+            "VEND-FOOD-01": {
+                "requirements": ["32A_3PHASE_POWER"],
+            }
+        }
+        zones_logistics = {
+            "ZONE-HALL-B": {
+                "allowed_uses": ["BACKUP_FOOD_STALLS"],
+                "power_supplies": ["32A_3PHASE", "16A_SINGLE"],
+                "status": "ACTIVE",
+            }
+        }
+        comp = logistics.find_compatible_vendor_zones("VEND-FOOD-01", vendors, zones_logistics)
+        self.assertIn("ZONE-HALL-B", comp)
+
+        comms = CommunicationsSpecialistAgent()
+        drafts = comms.draft_announcements("Pavilion Hall A", "Headliner")
+        self.assertIn("Pavilion Hall A", drafts["sms_headline"])
+        self.assertIn("SMS_ALERT", drafts["target_channels"])
+
+    def test_multi_option_recovery_plan(self):
+        e01 = self.scenarios["E-01"]
+        ok, case, _ = self.case_manager.ingest_incident(e01["input_submission"])
+        self.case_manager.enrich_and_validate(case)
+        self.case_manager.run_evidence_summarizer(case)
+        ok, plan, _ = self.case_manager.run_recovery_planner(case)
+        self.assertTrue(ok)
+        self.assertGreaterEqual(len(plan["options"]), 2)
+        opt_ids = [o["option_id"] for o in plan["options"]]
+        self.assertIn("OPT-1", opt_ids)
+        self.assertIn("OPT-2", opt_ids)
+        # Verify both have distinct rationale and actions
+        self.assertNotEqual(plan["options"][0]["title"], plan["options"][1]["title"])
+        self.assertGreater(len(plan["options"][0]["actions"]), 0)
+        self.assertGreater(len(plan["options"][1]["actions"]), 0)
 
 
 if __name__ == "__main__":

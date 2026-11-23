@@ -122,6 +122,105 @@ class TestValidator(unittest.TestCase):
         self.assertTrue(passed)
         self.assertIsNone(rule)
 
+    def test_future_timestamp_blocked(self):
+        ref_time = datetime.datetime(2026, 11, 21, 14, 0, 0, tzinfo=datetime.timezone.utc)
+        evidence = {
+            "evidence_id": "TEST-FUTURE",
+            "published_at": "2099-01-01T00:00:00+00:00",
+        }
+        is_fresh, msg = self.validator.check_evidence_freshness(evidence, max_age_hours=24.0, reference_time=ref_time)
+        self.assertFalse(is_fresh)
+        self.assertIn("Evidence timestamp is in the future", msg)
+
+    def test_certified_accessibility_rejection(self):
+        zones = dict(self.venue_zones)
+        zones["ZONE-PARK-GRASS"] = {
+            "zone_id": "ZONE-PARK-GRASS",
+            "capacity": 500,
+            "accessibility_features": ["GRASS_TERRAIN", "OPEN_FIELD"],
+            "allowed_uses": ["PERFORMANCES"],
+        }
+        action = {
+            "action_id": "ACT-MOVE",
+            "action_type": "MOVE_SCHEDULE_ITEM",
+            "target_id": "SLOT-04",
+            "proposed_payload": {"to_zone_id": "ZONE-PARK-GRASS", "audience_estimate": 100},
+        }
+        passed, rule, msg = self.validator.check_action_feasibility(action, zones, self.schedule_items)
+        self.assertFalse(passed)
+        self.assertEqual(rule, "ACCESSIBILITY_VIOLATION")
+        self.assertIn("lacks wheelchair access", msg)
+
+    def test_cumulative_capacity_collision(self):
+        # Hall A capacity is 500.
+        # SLOT-01 is already in Hall A from 14:00 to 16:00 with 300 audience.
+        # Moving SLOT-04 (needs 450 audience from 15:00 to 17:00) into Hall A causes cumulative audience = 750 > 500.
+        sched = {
+            "SLOT-01": {
+                "schedule_item_id": "SLOT-01",
+                "zone_id": "ZONE-HALL-A",
+                "start_at": "2026-11-21T14:00:00+05:30",
+                "end_at": "2026-11-21T16:00:00+05:30",
+                "audience_estimate": 300,
+            },
+            "SLOT-04": {
+                "schedule_item_id": "SLOT-04",
+                "zone_id": "ZONE-AMPHI-01",
+                "start_at": "2026-11-21T15:00:00+05:30",
+                "end_at": "2026-11-21T17:00:00+05:30",
+                "audience_estimate": 300,
+            },
+        }
+        action = {
+            "action_id": "ACT-MOVE",
+            "action_type": "MOVE_SCHEDULE_ITEM",
+            "target_id": "SLOT-04",
+            "proposed_payload": {"to_zone_id": "ZONE-HALL-A", "audience_estimate": 300},
+        }
+        passed, rule, msg = self.validator.check_action_feasibility(action, self.venue_zones, sched)
+        self.assertFalse(passed)
+        self.assertEqual(rule, "CUMULATIVE_CAPACITY_EXCEEDED")
+        self.assertIn("cumulative concurrent audience (600) exceeds maximum capacity", msg)
+
+    def test_electrical_power_mismatch(self):
+        vendors = {
+            "VEND-BIG-POWER": {
+                "vendor_id": "VEND-BIG-POWER",
+                "requirements": ["63A_3PHASE_POWER", "GREASE_DISPOSAL"],
+            }
+        }
+        # ZONE-HALL-B only has ["32A_3PHASE", "16A_SINGLE"]
+        zones = {
+            "ZONE-HALL-B": {
+                "zone_id": "ZONE-HALL-B",
+                "capacity": 200,
+                "accessibility_features": ["STEP_FREE"],
+                "allowed_uses": ["FOOD_TRUCKS"],
+                "power_supplies": ["32A_3PHASE", "16A_SINGLE"],
+            }
+        }
+        action = {
+            "action_id": "ACT-VEND",
+            "action_type": "RELOCATE_VENDOR",
+            "target_id": "VEND-BIG-POWER",
+            "proposed_payload": {"to_zone_id": "ZONE-HALL-B", "vendor_id": "VEND-BIG-POWER"},
+        }
+        passed, rule, msg = self.validator.check_action_feasibility(action, zones, self.schedule_items, vendors=vendors)
+        self.assertFalse(passed)
+        self.assertEqual(rule, "ELECTRICAL_INCOMPATIBILITY")
+        self.assertIn("lacks required electrical supply '63A_3PHASE'", msg)
+
+    def test_unsupported_action_type(self):
+        action = {
+            "action_id": "ACT-UNKNOWN",
+            "action_type": "ARBITRARY_ACTION_TYPE",
+            "target_id": "X",
+            "proposed_payload": {},
+        }
+        passed, rule, msg = self.validator.check_action_feasibility(action, self.venue_zones, self.schedule_items)
+        self.assertFalse(passed)
+        self.assertEqual(rule, "UNSUPPORTED_ACTION_TYPE")
+
 
 if __name__ == "__main__":
     unittest.main()

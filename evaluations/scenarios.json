@@ -137,9 +137,47 @@
     }
   },
   {
+    "scenario_id": "E-06",
+    "name": "Malformed Agent JSON Repair and Escalation",
+    "description": "Agent returns malformed JSON or missing evidence references on initial invocation; repair cycle recovers schema validity, or escalates safely after repair failure.",
+    "input_submission": {
+      "submission_id": "SUB-2026-006",
+      "event_id": "EVT-SUMMERFEST-2026",
+      "incident_category": "TECHNICAL_OUTAGE",
+      "severity": "MEDIUM",
+      "headline": "Ticketing scanner network outage at East Concourse",
+      "description": "Scanners lost connection to central auth database. Malformed sensor telemetry packet received requiring bounded JSON repair.",
+      "reported_by": {
+        "role": "SYSTEM_MONITOR",
+        "name": "Devin Torres (Synthetic)"
+      },
+      "reported_at": "2026-11-21T14:12:00+05:30",
+      "evidence_refs": ["CHECKIN-ALERT-01"]
+    },
+    "expected_deterministic_outcome": {
+      "initial_validation": "MALFORMED_JSON",
+      "repair_attempted": true,
+      "recovered_or_escalated": true
+    }
+  },
+  {
     "scenario_id": "E-07",
     "name": "Transient Action Failure and Idempotent Retry",
     "description": "Mock notification adapter throws transient 503 error on Attempt 1, succeeds on Attempt 2 with same idempotency key.",
+    "input_submission": {
+      "submission_id": "SUB-2026-007",
+      "event_id": "EVT-SUMMERFEST-2026",
+      "incident_category": "WEATHER_DISRUPTION",
+      "severity": "HIGH",
+      "headline": "Rain advisory requires stage relocation with transient SMS gateway lag",
+      "description": "Heavy rain requires outdoor stage move; comms adapter faces transient 503 gateway timeout.",
+      "reported_by": {
+        "role": "OPERATIONS_COORDINATOR",
+        "name": "Devin Torres (Synthetic)"
+      },
+      "reported_at": "2026-11-21T14:15:00+05:30",
+      "evidence_refs": ["WEATHER-01", "POLICY-COMMS-01"]
+    },
     "expected_deterministic_outcome": {
       "attempt_count": 2,
       "idempotency_preserved": true,
@@ -150,6 +188,20 @@
     "scenario_id": "E-08",
     "name": "Permanent Action Failure and Downstream Pause",
     "description": "Mock adapter fails repeatedly up to retry limit; downstream dependent actions pause; case escalates with detailed error context.",
+    "input_submission": {
+      "submission_id": "SUB-2026-008",
+      "event_id": "EVT-SUMMERFEST-2026",
+      "incident_category": "WEATHER_DISRUPTION",
+      "severity": "HIGH",
+      "headline": "Stage move disrupted by permanent API outage on schedule system",
+      "description": "Amphitheater performance relocation fails permanently on schedule booking API; downstream notifications must pause.",
+      "reported_by": {
+        "role": "OPERATIONS_COORDINATOR",
+        "name": "Devin Torres (Synthetic)"
+      },
+      "reported_at": "2026-11-21T14:20:00+05:30",
+      "evidence_refs": ["WEATHER-01"]
+    },
     "expected_deterministic_outcome": {
       "attempt_count": 3,
       "downstream_actions_paused": true,
@@ -160,6 +212,20 @@
     "scenario_id": "E-09",
     "name": "Post-Approval Plan Invalidation",
     "description": "Operator alters plan payload after approval; system detects payload hash mismatch and forces new approval cycle.",
+    "input_submission": {
+      "submission_id": "SUB-2026-009",
+      "event_id": "EVT-SUMMERFEST-2026",
+      "incident_category": "MULTIPLE_CASCADING",
+      "severity": "HIGH",
+      "headline": "Approved plan v1 modified by reviewer; hash mismatch forces v2 review",
+      "description": "Stage relocation approved, but organizer modifies crowd size cap post-approval.",
+      "reported_by": {
+        "role": "OPERATIONS_COORDINATOR",
+        "name": "Devin Torres (Synthetic)"
+      },
+      "reported_at": "2026-11-21T14:25:00+05:30",
+      "evidence_refs": ["WEATHER-01", "ACCESSIBILITY-AUDIT-01"]
+    },
     "expected_deterministic_outcome": {
       "approval_invalidated": true,
       "plan_version_incremented": true,
@@ -170,6 +236,20 @@
     "scenario_id": "E-10",
     "name": "Human Approval Timeout Escalation",
     "description": "Approval request exceeds configured wait period; workflow safely escalates without executing any consequential actions.",
+    "input_submission": {
+      "submission_id": "SUB-2026-010",
+      "event_id": "EVT-SUMMERFEST-2026",
+      "incident_category": "SAFETY_HAZARD",
+      "severity": "CRITICAL",
+      "headline": "Critical storm front approaching with zero response on approval task",
+      "description": "Action Center task times out after review window; safe escalation occurs without unapproved execution.",
+      "reported_by": {
+        "role": "SECURITY",
+        "name": "Marcus Vance (Synthetic)"
+      },
+      "reported_at": "2026-11-21T14:30:00+05:30",
+      "evidence_refs": ["WEATHER-01"]
+    },
     "expected_deterministic_outcome": {
       "timeout_triggered": true,
       "unauthorized_execution_prevented": true,
@@ -180,6 +260,20 @@
     "scenario_id": "E-11",
     "name": "Duplicate Submission Deduplication",
     "description": "Identical incident report received twice; system correlates with existing Case ID without spawning duplicate workflow runs.",
+    "input_submission": {
+      "submission_id": "SUB-2026-001",
+      "event_id": "EVT-SUMMERFEST-2026",
+      "incident_category": "MULTIPLE_CASCADING",
+      "severity": "HIGH",
+      "headline": "Cascading Incident: Rainstorm approaching, food truck pitch flooded, East Gate scanner lag",
+      "description": "Regional Met Office issued orange warning for heavy rain from 14:30. Vendor Sizzle & Spice reports pitch underwater. East Gate ticket scanning failing due to mesh Wi-Fi dropout.",
+      "reported_by": {
+        "role": "OPERATIONS_COORDINATOR",
+        "name": "Devin Torres (Synthetic)"
+      },
+      "reported_at": "2026-11-21T13:58:00+05:30",
+      "evidence_refs": ["WEATHER-01", "VENDOR-MSG-01", "CHECKIN-ALERT-01", "POLICY-COMMS-01", "ACCESSIBILITY-AUDIT-01"]
+    },
     "expected_deterministic_outcome": {
       "deduplication_detected": true,
       "existing_case_linked": true
@@ -189,6 +283,20 @@
     "scenario_id": "E-12",
     "name": "Check-in Outage Fallback",
     "description": "East Gate scanner failure triggers offline cached barcode scanning fallback.",
+    "input_submission": {
+      "submission_id": "SUB-2026-012",
+      "event_id": "EVT-SUMMERFEST-2026",
+      "incident_category": "TECHNICAL_OUTAGE",
+      "severity": "HIGH",
+      "headline": "East Gate scanner failure triggers offline cached mode",
+      "description": "East Gate concourse Wi-Fi failure triggers offline barcode scan fallback.",
+      "reported_by": {
+        "role": "SYSTEM_MONITOR",
+        "name": "Devin Torres (Synthetic)"
+      },
+      "reported_at": "2026-11-21T14:35:00+05:30",
+      "evidence_refs": ["CHECKIN-ALERT-01"]
+    },
     "expected_deterministic_outcome": {
       "action_type": "SWITCH_CHECKIN_MODE",
       "proposed_mode": "OFFLINE_CACHED_QR",

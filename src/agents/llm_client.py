@@ -7,6 +7,7 @@ with automated seamless fallback to deterministic synthesis for offline executio
 import os
 from typing import Callable, Optional
 import urllib.request
+import urllib.error
 import json
 
 
@@ -51,13 +52,22 @@ class LLMClient:
             method="POST"
         )
 
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            candidates = data.get("candidates", [])
-            if candidates:
-                parts = candidates[0].get("content", {}).get("parts", [])
-                if parts:
-                    return parts[0].get("text", "")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                candidates = data.get("candidates", [])
+                if candidates:
+                    parts = candidates[0].get("content", {}).get("parts", [])
+                    if parts:
+                        return parts[0].get("text", "")
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                raise RuntimeError(f"Gemini API rate limit exceeded (HTTP 429). Triggering deterministic fallback: {e}")
+            elif e.code == 503:
+                raise RuntimeError(f"Gemini API service unavailable (HTTP 503). Triggering deterministic fallback: {e}")
+            raise RuntimeError(f"Gemini API HTTP {e.code} error: {e}")
+        except (urllib.error.URLError, TimeoutError) as e:
+            raise RuntimeError(f"Gemini API network/timeout error: {e}. Triggering deterministic fallback.")
 
         raise RuntimeError("Empty response received from Gemini API.")
 
