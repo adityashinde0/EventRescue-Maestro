@@ -660,73 +660,9 @@ function setupEventListeners() {
       showToast("🚀 Deploying Maestro: Autonomous Crisis Command initialized", "info");
       setTimeout(() => {
         runPlaybackSimulation();
-      }, 600);
+      }, 500);
     });
   }
-
-  // Hero Secondary CTA: Simulate Recovery Flow
-  const btnHeroSim = document.getElementById("btn-hero-run-sim");
-  if (btnHeroSim) {
-    btnHeroSim.addEventListener("click", () => {
-      const target = document.getElementById("operations-dashboard");
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth" });
-      }
-      setTimeout(runPlaybackSimulation, 450);
-    });
-  }
-
-  // Telemetry Hotspot Pins over 3D Diorama
-  const tooltipEl = document.getElementById("hotspot-tooltip");
-  document.querySelectorAll(".hotspot-pin").forEach(pin => {
-    pin.addEventListener("mouseenter", (e) => {
-      const text = pin.getAttribute("data-tooltip");
-      if (text && tooltipEl) {
-        tooltipEl.textContent = text;
-        tooltipEl.classList.add("visible");
-        const rect = pin.getBoundingClientRect();
-        tooltipEl.style.left = `${Math.min(window.innerWidth - 340, Math.max(16, rect.left - 40))}px`;
-        tooltipEl.style.top = `${rect.bottom + 10}px`;
-      }
-    });
-    pin.addEventListener("mouseleave", () => {
-      if (tooltipEl) tooltipEl.classList.remove("visible");
-    });
-    pin.addEventListener("click", () => {
-      const targetId = pin.getAttribute("data-target");
-      if (targetId) {
-        const targetEl = document.getElementById(targetId);
-        if (targetEl) {
-          targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-          targetEl.style.transition = "box-shadow 0.3s ease, border-color 0.3s ease";
-          targetEl.style.borderColor = "#FF4D29";
-          targetEl.style.boxShadow = "0 0 25px rgba(255, 77, 41, 0.6)";
-          setTimeout(() => {
-            targetEl.style.borderColor = "";
-            targetEl.style.boxShadow = "";
-          }, 1800);
-        }
-      }
-    });
-  });
-
-  // Stepper Unit Interactive Navigation
-  const stepExplanations = {
-    "1": "01. INGEST: Consolidates multi-source radar, power grid, and RFID scanner packet loss with delimiter isolation defense.",
-    "2": "02. PLAN: Directed Acyclic Graph (DAG) generation enforcing deterministic capacity & step-free ADA compliance.",
-    "3": "03. APPROVE: UiPath Action Center human-in-the-loop sign-off cryptographically bound by canonical SHA-256 lock.",
-    "4": "04. SOLVE: Topologically ordered execution waves, saga compensation rollbacks, and tamper-evident audit ledger."
-  };
-  document.querySelectorAll(".stepper-unit").forEach(unit => {
-    unit.addEventListener("click", () => {
-      document.querySelectorAll(".stepper-unit").forEach(u => u.classList.remove("active"));
-      unit.classList.add("active");
-      const stepNum = unit.getAttribute("data-step");
-      if (stepExplanations[stepNum]) {
-        showToast(stepExplanations[stepNum], "info");
-      }
-    });
-  });
 
   // Hero Status Pill
   const heroStatus = document.getElementById("hero-status-pill");

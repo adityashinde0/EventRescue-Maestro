@@ -23,7 +23,7 @@
       <!-- Centerpiece Canvas Stage (Exact 1024x764 proportion of user artwork) -->
       <div class="hero-canvas-container">
         
-        <!-- Base Artwork Plate (Exact render provided by user) -->
+        <!-- Base Artwork Plate (Exact render provided by user, cleaned and watermark-free) -->
         <img src="assets/hero-maestro-full.jpg" alt="EventRescue Maestro Landing Page" class="hero-canvas-art" id="hero-main-art">
 
         <!-- Top Right Navigation & Operations Shortcut -->
@@ -33,56 +33,12 @@
         </a>
 
         <!-- Interactive Hotspot: Live Status: Active Pill -->
-        <div class="interactive-overlay overlay-status-pill" id="hero-status-pill" title="Click to inspect autonomous agent health">
-          <span class="overlay-pulse-led"></span>
-        </div>
+        <div class="interactive-overlay overlay-status-pill" id="hero-status-pill" title="Live Status: Autonomous Crisis Command Active"></div>
 
         <!-- Interactive Hotspot: Deploy Maestro Button -->
         <button type="button" class="interactive-overlay overlay-deploy-btn" id="btn-deploy-maestro" title="Deploy Maestro Autonomous Crisis Command">
           <span class="overlay-deploy-glow"></span>
-          <span class="overlay-red-dot"></span>
         </button>
-
-        <!-- Secondary Simulation Trigger (Accessible within hero) -->
-        <button type="button" class="interactive-overlay overlay-sim-btn" id="btn-hero-run-sim" title="Run instant simulated recovery">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          <span>SIMULATE</span>
-        </button>
-
-        <!-- Interactive Hotspots: 3D Telemetry Radar Pins -->
-        <div class="hotspot-pin pin-rain" data-tooltip="Rain Alert: 65km/h wind gusts forecast during headliner window" data-target="sig-card-1">
-          <span class="pin-pulse pulse-red"></span>
-        </div>
-
-        <div class="hotspot-pin pin-power" data-tooltip="Flooded Outlet: 32A power junction submerged at Pitch 03" data-target="sig-card-2">
-          <span class="pin-pulse pulse-amber"></span>
-        </div>
-
-        <div class="hotspot-pin pin-gate" data-tooltip="Gate Down: East Gate scanners 68% packet loss" data-target="sig-card-3">
-          <span class="pin-pulse pulse-cyan"></span>
-        </div>
-
-        <div class="hotspot-pin pin-hub" data-tooltip="Central Hub: Multi-agent telemetry consolidation & DAG planning">
-          <span class="pin-pulse pulse-orange"></span>
-        </div>
-
-        <div class="hotspot-pin pin-sha" data-tooltip="SHA-256 Cryptographic Lock: RFC 8785 canonical hash lock on approved recovery plan">
-          <span class="pin-pulse pulse-cyan"></span>
-        </div>
-
-        <div class="hotspot-pin pin-action" data-tooltip="Action Chain: Topological wave execution order for relocations">
-          <span class="pin-pulse pulse-cyan"></span>
-        </div>
-
-        <div class="hotspot-pin pin-resolution" data-tooltip="Resolution Paths: Dispatched physical logistics & attendee notifications">
-          <span class="pin-pulse pulse-green"></span>
-        </div>
-
-        <!-- Interactive Hotspots: Bottom Stepper Units -->
-        <div class="interactive-overlay overlay-step step-1" data-step="1" title="01. INGEST: Multi-source telemetry with prompt injection delimiters"></div>
-        <div class="interactive-overlay overlay-step step-2" data-step="2" title="02. PLAN: Deterministic capacity (450 > 200 block) & ADA accessibility gates"></div>
-        <div class="interactive-overlay overlay-step step-3" data-step="3" title="03. APPROVE: UiPath Action Center human-in-the-loop sign-off with SHA-256 Lock"></div>
-        <div class="interactive-overlay overlay-step step-4" data-step="4" title="04. SOLVE: Topologically ordered execution waves with saga compensation"></div>
 
       </div>
 

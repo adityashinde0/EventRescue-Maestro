@@ -105,7 +105,9 @@ body.light-saas-theme {
    ========================================================================== */
 
 .landing-hero-view {
-  min-height: 100vh;
+  height: 100vh;
+  min-height: 560px;
+  max-height: 100vh;
   width: 100%;
   background-color: var(--bg-hero);
   display: flex;
@@ -113,19 +115,20 @@ body.light-saas-theme {
   align-items: center;
   position: relative;
   overflow: hidden;
-  padding: 0;
+  padding: 1rem 1.5rem;
 }
 
 .hero-canvas-container {
   position: relative;
-  width: 100%;
-  max-width: 1400px;
+  height: 100%;
+  max-height: calc(100vh - 2rem);
+  width: auto;
+  max-width: calc((100vh - 2rem) * (1024 / 764));
   aspect-ratio: 1024 / 764;
   margin: auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
   background-color: var(--bg-hero);
 }
 
@@ -141,15 +144,15 @@ body.light-saas-theme {
 /* Top Operations Shortcut */
 .hero-ops-shortcut {
   position: absolute;
-  right: 23%;
-  top: 5.6%;
+  right: 22.5%;
+  top: 4.8%;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
   background-color: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #D1D5DB;
-  font-size: 0.78rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #E2E8F0;
+  font-size: 0.76rem;
   font-weight: 600;
   text-decoration: none;
   padding: 0.35rem 0.85rem;
@@ -160,9 +163,9 @@ body.light-saas-theme {
 }
 
 .hero-ops-shortcut:hover {
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: rgba(255, 255, 255, 0.14);
   color: #FFFFFF;
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: rgba(255, 255, 255, 0.35);
   transform: translateY(-1px);
 }
 
@@ -177,194 +180,41 @@ body.light-saas-theme {
   outline: none;
 }
 
-/* Overlay over Live Status: Active Pill (78.1%, 6.2%, 14.8%, 5.8%) */
+/* Overlay over Live Status: Active Pill (78.8%, 4.7%, 15.3%, 4.2%) */
 .overlay-status-pill {
-  left: 78.1%;
-  top: 6.2%;
-  width: 14.8%;
-  height: 5.8%;
+  left: 78.8%;
+  top: 4.7%;
+  width: 15.3%;
+  height: 4.2%;
   border-radius: 24px;
 }
 
 .overlay-status-pill:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.25);
-  box-shadow: 0 0 16px rgba(16, 185, 129, 0.3);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.25);
 }
 
-.overlay-pulse-led {
-  position: absolute;
-  left: 10%;
-  top: 48%;
-  transform: translateY(-50%);
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: var(--alert-green);
-  box-shadow: 0 0 8px var(--alert-green);
-  animation: pulseGreenDot 2s infinite;
-}
-
-/* Overlay over Deploy Maestro Button (5.86%, 73.95%, 17.1%, 7.85%) */
+/* Overlay over Deploy Maestro Button (5.86%..22.27%, 56.41%..62.04%) */
 .overlay-deploy-btn {
-  left: 5.8%;
-  top: 73.8%;
-  width: 17.2%;
-  height: 8.2%;
-  border-radius: 9px;
+  left: 5.86%;
+  top: 56.4%;
+  width: 16.4%;
+  height: 5.6%;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .overlay-deploy-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.35);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7), 0 0 25px rgba(255, 77, 41, 0.4);
-  transform: translateY(-2px);
-}
-
-.overlay-deploy-btn:active {
-  transform: translateY(0);
-}
-
-.overlay-red-dot {
-  position: absolute;
-  right: 14%;
-  top: 36%;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: #FF3B30;
-  box-shadow: 0 0 10px #FF3B30, 0 0 4px #FF3B30;
-  animation: pulseRedDot 1.8s infinite;
-  pointer-events: none;
-}
-
-/* Secondary Simulation Button in Hero */
-.overlay-sim-btn {
-  left: 24.5%;
-  top: 75.2%;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: var(--text-muted);
-  font-family: var(--font-sans);
-  font-size: 0.76rem;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  padding: 0.55rem 0.95rem;
-  border-radius: 8px;
-  backdrop-filter: blur(8px);
-}
-
-.overlay-sim-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #FFFFFF;
-  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 77, 41, 0.3);
   transform: translateY(-1px);
 }
 
-/* Interactive Telemetry Pins over the 3D Diorama */
-.hotspot-pin {
-  position: absolute;
-  cursor: pointer;
-  z-index: 22;
-  transition: transform 0.2s ease;
-  width: 22px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.hotspot-pin:hover {
-  transform: scale(1.35);
-}
-
-.pin-pulse {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
-  position: relative;
-}
-
-.pin-pulse::after {
-  content: "";
-  position: absolute;
-  top: -4px;
-  left: -4px;
-  right: -4px;
-  bottom: -4px;
-  border-radius: 50%;
-  border: 1.5px solid currentColor;
-  animation: radarWave 2s infinite ease-out;
-  opacity: 0.8;
-}
-
-@keyframes radarWave {
-  0% { transform: scale(0.6); opacity: 1; }
-  100% { transform: scale(2.4); opacity: 0; }
-}
-
-.pulse-red { background-color: var(--alert-red); color: var(--alert-red); box-shadow: 0 0 8px var(--alert-red); }
-.pulse-amber { background-color: var(--alert-amber); color: var(--alert-amber); box-shadow: 0 0 8px var(--alert-amber); }
-.pulse-cyan { background-color: var(--cyber-cyan); color: var(--cyber-cyan); box-shadow: 0 0 8px var(--cyber-cyan); }
-.pulse-orange { background-color: var(--brand-maestro); color: var(--brand-maestro); box-shadow: 0 0 8px var(--brand-maestro); }
-.pulse-green { background-color: var(--alert-green); color: var(--alert-green); box-shadow: 0 0 8px var(--alert-green); }
-
-/* Exact percentage coordinates over 3D diorama elements in 1024x764 */
-.pin-rain { top: 22.5%; left: 51.5%; }
-.pin-power { top: 58.0%; left: 34.5%; }
-.pin-gate { top: 68.0%; left: 37.5%; }
-.pin-hub { top: 52.0%; left: 63.5%; }
-.pin-sha { top: 35.5%; left: 72.5%; }
-.pin-action { top: 64.0%; left: 82.5%; }
-.pin-resolution { top: 78.5%; left: 71.5%; }
-
-/* Stepper Hotspot Overlays (at y: 92% to 98%) */
-.overlay-step {
-  top: 92.5%;
-  height: 6.5%;
-  border-radius: 6px;
-}
-
-.overlay-step:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.step-1 { left: 4.8%; width: 14%; }
-.step-2 { left: 31.0%; width: 14%; }
-.step-3 { left: 57.5%; width: 16%; }
-.step-4 { left: 84.5%; width: 12%; }
-
-/* Telemetry Tooltip Card */
-.hotspot-tooltip-card {
-  position: fixed;
-  background: rgba(20, 22, 28, 0.96);
-  border: 1px solid var(--border-cyan);
-  color: #FFFFFF;
-  padding: 0.7rem 1rem;
-  border-radius: 8px;
-  font-size: 0.8rem;
-  font-weight: 550;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 18px var(--cyber-cyan-glow);
-  pointer-events: none;
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  z-index: 99999;
-  max-width: 320px;
-  line-height: 1.45;
-  backdrop-filter: blur(12px);
-}
-
-.hotspot-tooltip-card.visible {
-  opacity: 1;
+.overlay-deploy-btn:active {
   transform: translateY(0);
 }
 
