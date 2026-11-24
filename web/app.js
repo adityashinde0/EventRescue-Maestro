@@ -648,6 +648,94 @@ async function runPlaybackSimulation() {
 // ============================================================================
 
 function setupEventListeners() {
+  // Hero CTA Smooth Scroll to Operations Dashboard & Trigger Simulation
+  const btnDeploy = document.getElementById("btn-deploy-maestro");
+  if (btnDeploy) {
+    btnDeploy.addEventListener("click", (e) => {
+      e.preventDefault();
+      const target = document.getElementById("operations-dashboard");
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth" });
+      }
+      showToast("🚀 Deploying Maestro: Autonomous Crisis Command initialized", "info");
+      setTimeout(() => {
+        runPlaybackSimulation();
+      }, 600);
+    });
+  }
+
+  // Hero Secondary CTA: Simulate Recovery Flow
+  const btnHeroSim = document.getElementById("btn-hero-run-sim");
+  if (btnHeroSim) {
+    btnHeroSim.addEventListener("click", () => {
+      const target = document.getElementById("operations-dashboard");
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth" });
+      }
+      setTimeout(runPlaybackSimulation, 450);
+    });
+  }
+
+  // Telemetry Hotspot Pins over 3D Diorama
+  const tooltipEl = document.getElementById("hotspot-tooltip");
+  document.querySelectorAll(".hotspot-pin").forEach(pin => {
+    pin.addEventListener("mouseenter", (e) => {
+      const text = pin.getAttribute("data-tooltip");
+      if (text && tooltipEl) {
+        tooltipEl.textContent = text;
+        tooltipEl.classList.add("visible");
+        const rect = pin.getBoundingClientRect();
+        tooltipEl.style.left = `${Math.min(window.innerWidth - 340, Math.max(16, rect.left - 40))}px`;
+        tooltipEl.style.top = `${rect.bottom + 10}px`;
+      }
+    });
+    pin.addEventListener("mouseleave", () => {
+      if (tooltipEl) tooltipEl.classList.remove("visible");
+    });
+    pin.addEventListener("click", () => {
+      const targetId = pin.getAttribute("data-target");
+      if (targetId) {
+        const targetEl = document.getElementById(targetId);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+          targetEl.style.transition = "box-shadow 0.3s ease, border-color 0.3s ease";
+          targetEl.style.borderColor = "#FF4D29";
+          targetEl.style.boxShadow = "0 0 25px rgba(255, 77, 41, 0.6)";
+          setTimeout(() => {
+            targetEl.style.borderColor = "";
+            targetEl.style.boxShadow = "";
+          }, 1800);
+        }
+      }
+    });
+  });
+
+  // Stepper Unit Interactive Navigation
+  const stepExplanations = {
+    "1": "01. INGEST: Consolidates multi-source radar, power grid, and RFID scanner packet loss with delimiter isolation defense.",
+    "2": "02. PLAN: Directed Acyclic Graph (DAG) generation enforcing deterministic capacity & step-free ADA compliance.",
+    "3": "03. APPROVE: UiPath Action Center human-in-the-loop sign-off cryptographically bound by canonical SHA-256 lock.",
+    "4": "04. SOLVE: Topologically ordered execution waves, saga compensation rollbacks, and tamper-evident audit ledger."
+  };
+  document.querySelectorAll(".stepper-unit").forEach(unit => {
+    unit.addEventListener("click", () => {
+      document.querySelectorAll(".stepper-unit").forEach(u => u.classList.remove("active"));
+      unit.classList.add("active");
+      const stepNum = unit.getAttribute("data-step");
+      if (stepExplanations[stepNum]) {
+        showToast(stepExplanations[stepNum], "info");
+      }
+    });
+  });
+
+  // Hero Status Pill
+  const heroStatus = document.getElementById("hero-status-pill");
+  if (heroStatus) {
+    heroStatus.addEventListener("click", () => {
+      showToast("🟢 Live Status: All 4 specialist agent modules active (Triage, Crowd Safety, Logistics, Comms).", "success");
+    });
+  }
+
   // Scenario Dropdown
   const select = document.getElementById("scenario-dropdown");
   if (select) {
@@ -841,11 +929,11 @@ function showToast(msg, type = "info") {
       position: fixed;
       bottom: 24px;
       right: 24px;
-      background: #ffffff;
-      color: #152b40;
-      border: 1px solid #cce6e1;
-      border-left: 4px solid #168c7e;
-      box-shadow: 0 6px 20px rgba(23, 48, 74, 0.12);
+      background: #1F2128;
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-left: 4px solid #FF4D29;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
       padding: 12px 20px;
       border-radius: 8px;
       font-family: var(--font-sans);
@@ -862,9 +950,11 @@ function showToast(msg, type = "info") {
 
   toast.textContent = msg;
   if (type === "warning") {
-    toast.style.borderLeftColor = "#d96750";
+    toast.style.borderLeftColor = "#FF334B";
+  } else if (type === "success") {
+    toast.style.borderLeftColor = "#10B981";
   } else {
-    toast.style.borderLeftColor = "#168c7e";
+    toast.style.borderLeftColor = "#FF4D29";
   }
   toast.style.opacity = "1";
   toast.style.transform = "translateY(0)";

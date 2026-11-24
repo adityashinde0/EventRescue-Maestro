@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
 EventRescue Maestro — Web Console Launcher
-Serves the web/ dashboard via a local HTTP server and opens it in the default browser.
+Serves the web/ dashboard via a resilient local HTTP server and opens it in the default browser.
 Serving over localhost HTTP is required for Web Crypto API (SHA-256 subtle digest)
 and to avoid local file:// CORS and security sandbox restrictions.
 """
 
+import argparse
 import functools
 import http.server
 import os
@@ -20,46 +21,88 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 WEB_DIR = ROOT_DIR / "web"
 
 
-def find_free_port(start_port: int = 8000, max_attempts: int = 20) -> int:
-    """Find the first available TCP port starting from start_port."""
-    for port in range(start_port, start_port + max_attempts):
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            if s.connect_ex(("127.0.0.1", port)) != 0:
-                return port
-    return start_port
+def find_bindable_server(preferred_ports=(8000, 8080, 8081, 8888, 3000, 5000), host="127.0.0.1", handler=None):
+    """
+    Finds the first port that can actually be bound without PermissionError or AddressAlreadyInUse.
+    Returns the initialized (httpd, port).
+    """
+    # Build list of candidate ports
+    candidates = list(preferred_ports)
+    for p in range(8001, 8025):
+        if p not in candidates:
+            candidates.append(p)
+
+    last_error = None
+    for port in candidates:
+        try:
+            http.server.ThreadingHTTPServer.allow_reuse_address = True
+            httpd = http.server.ThreadingHTTPServer((host, port), handler)
+            return httpd, port
+        except (OSError, PermissionError) as err:
+            last_error = err
+            continue
+
+    # Fallback: bind to port 0 (OS allocates any available ephemeral port)
+    try:
+        http.server.ThreadingHTTPServer.allow_reuse_address = True
+        httpd = http.server.ThreadingHTTPServer((host, 0), handler)
+        port = httpd.server_address[1]
+        return httpd, port
+    except Exception as err:
+        print(f"[-] Fatal error: Could not bind HTTP server to any port: {err}", file=sys.stderr, flush=True)
+        sys.exit(1)
 
 
 def main():
+    parser = argparse.ArgumentParser(description="EventRescue Maestro Web Console Server")
+    parser.add_argument("--port", type=int, default=None, help="Specific port to bind (default: auto-detect from 8000)")
+    parser.add_argument("--no-browser", action="store_true", help="Do not automatically launch the browser")
+    parser.add_argument("--host", type=str, default="127.0.0.1", help="Host interface to bind to (default: 127.0.0.1)")
+    args = parser.parse_args()
+
     if not WEB_DIR.exists():
-        print(f"[-] Error: Web directory not found at {WEB_DIR}", file=sys.stderr)
+        print(f"[-] Error: Web directory not found at {WEB_DIR}", file=sys.stderr, flush=True)
         sys.exit(1)
 
-    port = find_free_port(8000)
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(WEB_DIR))
 
-    print("=" * 68)
-    print("  EVENTRESCUE MAESTRO — FESTIVAL COMMAND WEB CONSOLE")
-    print("=" * 68)
-    print(f"[*] Serving web dashboard from: {WEB_DIR}")
-    print(f"[*] Local URL: http://localhost:{port}/index.html")
-    print("[-] Note: Serving over localhost is required for Web Crypto SHA-256 signing.")
-    print("[*] Press Ctrl+C in this terminal to shut down the console server.")
-    print("=" * 68)
+    if args.port:
+        preferred = (args.port,)
+    else:
+        preferred = (8000, 8080, 8081, 8888, 3000, 5000)
 
-    url = f"http://localhost:{port}/index.html"
+    httpd, port = find_bindable_server(preferred_ports=preferred, host=args.host, handler=handler)
 
-    # Open browser in a separate thread after 0.5s
-    def open_browser():
-        time.sleep(0.5)
-        webbrowser.open(url)
+    url_localhost = f"http://localhost:{port}/index.html"
+    url_ip = f"http://{args.host}:{port}/index.html"
 
-    threading.Thread(target=open_browser, daemon=True).start()
+    print("=" * 68, flush=True)
+    print("  EVENTRESCUE MAESTRO — FESTIVAL COMMAND WEB CONSOLE", flush=True)
+    print("=" * 68, flush=True)
+    print(f"[*] Serving web dashboard from: {WEB_DIR}", flush=True)
+    print(f"[+] Server Active: {url_localhost}", flush=True)
+    print(f"    (Direct IP):   {url_ip}", flush=True)
+    print("[-] Note: Serving over HTTP is required for Web Crypto SHA-256 signing.", flush=True)
+    print("[*] Press Ctrl+C in this terminal to shut down the console server.", flush=True)
+    print("=" * 68, flush=True)
+
+    if not args.no_browser:
+        def open_browser():
+            time.sleep(0.5)
+            try:
+                print(f"[*] Opening browser to {url_localhost} ...", flush=True)
+                webbrowser.open(url_localhost)
+            except Exception as err:
+                print(f"[-] Note: Could not auto-launch browser ({err}). Please open {url_localhost} manually.", flush=True)
+
+        threading.Thread(target=open_browser, daemon=True).start()
 
     try:
-        with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as httpd:
-            httpd.serve_forever()
+        httpd.serve_forever()
     except KeyboardInterrupt:
-        print("\n[*] Shutting down EventRescue Web Console server. Goodbye!")
+        print("\n[*] Shutting down EventRescue Web Console server. Goodbye!", flush=True)
+    finally:
+        httpd.server_close()
         sys.exit(0)
 
 

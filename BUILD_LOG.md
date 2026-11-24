@@ -319,3 +319,38 @@ This log records the iterative development and collaboration between the coding 
   - **Result:** 100% operational across HTML/CSS/JS DOM integrity, unit tests, contract checks, and scenario execution.
 - **Definition of Done:** 100% achieved for Iteration 7 enterprise hardening.
 
+
+---
+
+## Iteration 8: Obsidian 3D Isometric Landing Page & Unified Operations Showcase
+
+**Date:** 2026-11-24  
+**Scope:** Iteration 8 – 100% pixel-perfect redesign of the EventRescue Maestro web interface to match the user's concept artwork: Obsidian Dark Slate canvas (`#18191E` / `#0E0F12`), high-impact "The Chaos. Calmed." typography, "Deploy Maestro" glassy CTA with pulsing red LED, 3D isometric festival command diorama with interactive telemetry radar pins, horizontal 4-phase lifecycle stepper (`01. INGEST` to `04. SOLVE`), and complete theme unification of the Operations Command Center while preserving 100% of underlying scenario simulations, Web Crypto SHA-256 signing, and audit logging.
+
+### 1. What the Coding Agent Proposed / Generated
+- **Landing Page Showcase (`web/index.html` & `web/styles.css`):**
+  - **Header Branding:** Clean, minimalist top bar with white bold **EventRescue** and glowing orange-red (`#FF4D29`) **Maestro**, complemented by the live status capsule **`Live Status: Active`** with an animated green pulse LED and an **`Operations Console ➔`** quick shortcut.
+  - **Hero Typography:** Massive, clean typography: *"The Chaos. Calmed."* and subtitle *"Automated crisis management for outdoor festivals and live events. Ingest. Plan. Human Sign-Off. Execute."*
+  - **Deploy Maestro Button:** Recreated the exact dark glass pill button with subtle rounded border, crisp silver-white typography, and a vibrant red status dot (`#FF3B30`).
+  - **3D Isometric Diorama Stage:** Centered the high-resolution 3D diorama (`web/assets/hero-maestro-full.jpg`) featuring the festival stage under the pouring storm cloud (`FESTIVAL STAGE`), red tangled fiber-optic crisis cables (`Rain Alert`, `Flooded Outlet`, `Gate Down`), central platform `Hub`, holographic blue shield with `SHA-256` and padlock, field responder in high-visibility safety vest with green scanner beam, `Action Chain` conduit, `Resolution Paths`, and field ambulances.
+  - **Interactive Telemetry Radar Pins:** Positioned interactive radar pins over the 3D scene elements that display live telemetry tooltips on hover and jump to the corresponding signal card in the incident command room on click.
+  - **Horizontal Lifecycle Stepper:** Replaced bulky stacked cards with the sleek horizontal baseline stepper running across the bottom: `01. INGEST` — `02. PLAN` — `03. APPROVE` *(with glowing white dot and illuminated rail)* — `04. SOLVE` ✦.
+- **Operations Command Center Reskinning (`web/index.html` & `web/styles.css`):**
+  - Reskinned the entire operations workspace into the obsidian slate aesthetic (`#18191E` / `#0E0F12`, Maestro Orange `#FF4D29`, Cyber Cyan `#00E5FF`, Alert Red `#FF334B`, Emerald Green `#10B981`).
+  - Added sticky Operations Navbar with scenario dropdown (`E-01` to `E-12`), `SIMULATE RECOVERY` button, live simulation indicator, and `Showcase View` return link.
+  - Styled all core components: Active Incident Banner, Multi-Signal Grid, DAG Timeline, UiPath Action Center decision card with **verified SHA-256 cryptographic payload hash lock**, System Status audit ledger, and Plan v2 editing modal.
+- **Interactive Wireup (`web/app.js`):**
+  - Bound `#btn-deploy-maestro` to trigger an animated launch sequence, display toast *"🚀 Deploying Maestro: Autonomous Crisis Command initialized"*, smoothly glide down to the Operations Console, and execute active scenario playback.
+  - Wired interactive stepper unit clicks to display technical phase briefings.
+  - Wired `#hero-status-pill` to show agent module health status.
+  - Created custom SVG and `.ico` favicons (`web/favicon.svg`, `web/favicon.ico`) to eliminate browser 404s.
+
+### 2. Verification & Results
+- **Automated Test Suite (`python -m pytest -v`):** 55/55 tests passed in 20.61s (100%).
+- **Phase 1 Contracts Verification (`python scripts/verify_phase1_contracts.py`):** 54/54 schema and fixture checks passed (100%).
+- **Scenario Evaluation Matrix (`python scripts/run_event_rescue.py --all`):** 12/12 scenario post-mortems generated without error (100%).
+- **Comprehensive System Audit (`python scripts/audit_frontend_and_backend.py`):** 100% of DOM IDs (71 static, 43 queried, 3 dynamic) and all 13 structural layout classes verified.
+- **HTTP Server Endpoints (`scripts/verify_web_live_cdp.py`):** All 9 core web endpoints verified with `HTTP 200 OK`.
+- **Frontend Scenarios Verification (`scripts/verify_all_scenarios_frontend.py`):** All 12 evaluation scenarios in `web/app.js` verified with full schema integrity.
+- **Visual Capture:** Verified via headless Chrome screenshots (`web/assets/verified-hero.png` and `web/assets/verified-dashboard.png`).
+- **Definition of Done:** 100% achieved for Iteration 8 landing page redesign and operations console unification.

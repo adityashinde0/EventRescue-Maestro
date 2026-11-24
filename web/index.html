@@ -3,347 +3,419 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EventRescue — Festival Operations & Incident Command</title>
-  <!-- Google Fonts: Inter -->
+  <title>EventRescue Maestro — The Chaos. Calmed.</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="alternate icon" href="favicon.ico">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body class="light-saas-theme">
+<body class="dark-obsidian-theme">
   <div class="app-shell">
     
-    <!-- Top Navigation Bar -->
-    <header class="navbar">
-      <div class="nav-left">
-        <div class="brand">
-          <div class="brand-icon">
-            <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
-              <circle cx="16" cy="16" r="15" fill="#e9f6f3"/>
-              <path d="M16 5.5 L19 13 L26.5 16 L19 19 L16 26.5 L13 19 L5.5 16 L13 13 Z" fill="#168c7e"/>
-            </svg>
-          </div>
-          <span class="brand-name">EventRescue</span>
-        </div>
+    <!-- ====================================================================
+         SECTION 1: THE PRISTINE LANDING PAGE (100% IDENTICAL TO REFERENCE IMAGE)
+         ==================================================================== -->
+    <section class="landing-hero-view" id="landing-hero">
+      
+      <!-- Centerpiece Canvas Stage (Exact 1024x764 proportion of user artwork) -->
+      <div class="hero-canvas-container">
         
-        <div class="nav-divider"></div>
-        
-        <div class="context-selector">
-          <span class="context-label">Festival Operations</span>
-          <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        <!-- Base Artwork Plate (Exact render provided by user) -->
+        <img src="assets/hero-maestro-full.jpg" alt="EventRescue Maestro Landing Page" class="hero-canvas-art" id="hero-main-art">
+
+        <!-- Top Right Navigation & Operations Shortcut -->
+        <a href="#operations-dashboard" class="hero-ops-shortcut" id="btn-nav-ops">
+          <span>Operations Console</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </a>
+
+        <!-- Interactive Hotspot: Live Status: Active Pill -->
+        <div class="interactive-overlay overlay-status-pill" id="hero-status-pill" title="Click to inspect autonomous agent health">
+          <span class="overlay-pulse-led"></span>
         </div>
 
-        <!-- Scenario Suite Ribbon -->
-        <div class="scenario-selector-wrap">
-          <label for="scenario-dropdown" class="scen-label">SCENARIO:</label>
-          <select id="scenario-dropdown" class="scenario-select">
-            <option value="E-01" selected>E-01: Cascading Showcase (Happy Path)</option>
-            <option value="E-02">E-02: Capacity Safety Gate (450 > 200)</option>
-            <option value="E-03">E-03: Accessibility Barrier Gate</option>
-            <option value="E-04">E-04: Adversarial Injection Defense</option>
-            <option value="E-05">E-05: Stale Evidence Guardrail</option>
-            <option value="E-06">E-06: Malformed Telemetry Repair</option>
-            <option value="E-07">E-07: Transient 503 Retry &amp; Idempotency</option>
-            <option value="E-08">E-08: Permanent Failure &amp; Downstream Pause</option>
-            <option value="E-09">E-09: SHA-256 Tampering Lock</option>
-            <option value="E-10">E-10: Human Approval Timeout</option>
-            <option value="E-11">E-11: Duplicate Submission Deduplication</option>
-            <option value="E-12">E-12: Full Check-in Outage Fallback</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="nav-right">
-        <button class="btn-run-sim" id="btn-playback-run">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          <span>SIMULATE RECOVERY</span>
+        <!-- Interactive Hotspot: Deploy Maestro Button -->
+        <button type="button" class="interactive-overlay overlay-deploy-btn" id="btn-deploy-maestro" title="Deploy Maestro Autonomous Crisis Command">
+          <span class="overlay-deploy-glow"></span>
+          <span class="overlay-red-dot"></span>
         </button>
 
-        <div class="live-badge">
-          <span class="live-dot"></span>
-          <span class="live-text" id="tele-sim-status">LIVE SIMULATION</span>
+        <!-- Secondary Simulation Trigger (Accessible within hero) -->
+        <button type="button" class="interactive-overlay overlay-sim-btn" id="btn-hero-run-sim" title="Run instant simulated recovery">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>SIMULATE</span>
+        </button>
+
+        <!-- Interactive Hotspots: 3D Telemetry Radar Pins -->
+        <div class="hotspot-pin pin-rain" data-tooltip="Rain Alert: 65km/h wind gusts forecast during headliner window" data-target="sig-card-1">
+          <span class="pin-pulse pulse-red"></span>
         </div>
 
-        <div class="user-profile">
-          <div class="avatar">AM</div>
-          <span class="user-name">Alex Morgan</span>
-          <svg class="chevron-icon" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        <div class="hotspot-pin pin-power" data-tooltip="Flooded Outlet: 32A power junction submerged at Pitch 03" data-target="sig-card-2">
+          <span class="pin-pulse pulse-amber"></span>
         </div>
+
+        <div class="hotspot-pin pin-gate" data-tooltip="Gate Down: East Gate scanners 68% packet loss" data-target="sig-card-3">
+          <span class="pin-pulse pulse-cyan"></span>
+        </div>
+
+        <div class="hotspot-pin pin-hub" data-tooltip="Central Hub: Multi-agent telemetry consolidation & DAG planning">
+          <span class="pin-pulse pulse-orange"></span>
+        </div>
+
+        <div class="hotspot-pin pin-sha" data-tooltip="SHA-256 Cryptographic Lock: RFC 8785 canonical hash lock on approved recovery plan">
+          <span class="pin-pulse pulse-cyan"></span>
+        </div>
+
+        <div class="hotspot-pin pin-action" data-tooltip="Action Chain: Topological wave execution order for relocations">
+          <span class="pin-pulse pulse-cyan"></span>
+        </div>
+
+        <div class="hotspot-pin pin-resolution" data-tooltip="Resolution Paths: Dispatched physical logistics & attendee notifications">
+          <span class="pin-pulse pulse-green"></span>
+        </div>
+
+        <!-- Interactive Hotspots: Bottom Stepper Units -->
+        <div class="interactive-overlay overlay-step step-1" data-step="1" title="01. INGEST: Multi-source telemetry with prompt injection delimiters"></div>
+        <div class="interactive-overlay overlay-step step-2" data-step="2" title="02. PLAN: Deterministic capacity (450 > 200 block) & ADA accessibility gates"></div>
+        <div class="interactive-overlay overlay-step step-3" data-step="3" title="03. APPROVE: UiPath Action Center human-in-the-loop sign-off with SHA-256 Lock"></div>
+        <div class="interactive-overlay overlay-step step-4" data-step="4" title="04. SOLVE: Topologically ordered execution waves with saga compensation"></div>
+
       </div>
-    </header>
 
-    <div class="app-body">
-      <!-- Left Sidebar -->
-      <aside class="sidebar">
-        <div class="sidebar-section">
-          <div class="section-title">WORKSPACE</div>
-          <nav class="sidebar-nav">
-            <a href="#" class="nav-link active">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
-              <span>Overview</span>
-            </a>
-            <a href="#incident-banner" class="nav-link">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-              <span>Incidents</span>
-            </a>
-            <a href="#recovery-plan-card" class="nav-link">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-              <span>Event plan</span>
-            </a>
-            <a href="#signal-cards" class="nav-link">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              <span>Vendors</span>
-            </a>
-            <a href="#system-status-card" class="nav-link">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-              <span>Activity</span>
-            </a>
-          </nav>
-        </div>
+    </section>
 
-        <div class="sidebar-divider"></div>
-
-        <div class="sidebar-section">
-          <div class="section-title">TODAY'S EVENT</div>
-          <div class="event-meta-card">
-            <div class="event-title-row">
-              <span class="event-dot"></span>
-              <span class="event-name" id="tele-event">Riverside Festival</span>
-            </div>
-            <div class="event-sub">21 Nov · Riverside Park</div>
+    <!-- ====================================================================
+         SECTION 2: OPERATIONS COMMAND CENTER (UNIFIED OBSIDIAN DARK THEME)
+         ==================================================================== -->
+    <section class="dashboard-section" id="operations-dashboard">
+      
+      <!-- Operations Sticky Bar / Navbar -->
+      <nav class="navbar ops-sticky-bar">
+        <div class="ops-bar-left">
+          <div class="ops-brand-badge">
+            <span class="brand-white">EventRescue</span>
+            <span class="brand-maestro">Maestro</span>
+            <span class="ops-pill-tag">OPERATIONS</span>
           </div>
-        </div>
-
-        <div class="sidebar-footer">
-          <div class="help-card" id="btn-export-artifact">
-            <div class="help-icon">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#218879" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            </div>
-            <div class="help-text">
-              <strong>Export Incident Report</strong>
-              <span>Download post-mortem .md</span>
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      <!-- Main Command Dashboard Workspace -->
-      <main class="main-content">
-        
-        <!-- Page Title & Status Header -->
-        <div class="page-header">
-          <div>
-            <h1 class="page-title">Festival Command Center</h1>
-            <p class="page-subtitle">Saturday, 21 November · Riverside Community Festival • Case: <span id="tele-case-id" class="case-id-tag">CASE-SUMMERFEST-F75C51</span></p>
-          </div>
-          <div class="page-status-cluster">
-            <div class="status-pill status-pill-active" id="tele-response-state">
-              <span class="status-dot"></span>
-              <span id="tele-state">Response in progress</span>
-            </div>
-            <span class="last-updated" id="tele-clock">Updated just now</span>
-          </div>
-        </div>
-
-        <!-- Active Incident Banner -->
-        <section class="incident-banner" id="incident-banner">
-          <div class="incident-stripe"></div>
-          <div class="incident-alert-icon">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d96750" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          </div>
-          <div class="incident-details">
-            <div class="incident-badge-row">
-              <span class="alert-type-badge" id="inc-badge-cat">ACTIVE INCIDENT · HIGH PRIORITY</span>
-              <span class="sub-id-pill" id="sub-id-badge">SUB-2026-001</span>
-            </div>
-            <h2 class="incident-heading" id="inc-headline">Weather disruption · Outdoor stage</h2>
-            <p class="incident-description" id="inc-desc">Heavy rain expected during the main performance window. Food truck pitch flooded and mesh Wi-Fi lagging.</p>
-          </div>
-          <div class="forecast-box">
-            <div class="forecast-label">FORECAST WINDOW</div>
-            <div class="forecast-time" id="inc-forecast-window">14:00 – 16:30</div>
-            <div class="forecast-bar-track">
-              <div class="forecast-bar-fill"></div>
-              <div class="forecast-indicator-dot"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Signal & Evidence Cards -->
-        <section class="signals-grid" id="signal-cards">
-          <!-- Signal 1 -->
-          <div class="signal-card" id="sig-card-1">
-            <div class="signal-card-head">
-              <div class="signal-icon icon-coral">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d96750" stroke-width="2" stroke-linecap="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
-              </div>
-              <span class="signal-tag">WEATHER ALERT</span>
-              <span class="sev-pill sev-high" id="sig-sev-1">HIGH</span>
-            </div>
-            <div class="signal-title" id="sig-title-1">Outdoor stage at risk</div>
-            <div class="signal-text" id="sig-text-1">Rain overlaps main performance window (65km/h wind gusts forecast).</div>
-          </div>
-
-          <!-- Signal 2 -->
-          <div class="signal-card" id="sig-card-2">
-            <div class="signal-card-head">
-              <div class="signal-icon icon-amber">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#be8432" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-              </div>
-              <span class="signal-tag">VENDOR UPDATE</span>
-              <span class="sev-pill sev-med" id="sig-sev-2">MEDIUM</span>
-            </div>
-            <div class="signal-title" id="sig-title-2">Vendor pitch unavailable</div>
-            <div class="signal-text" id="sig-text-2">Pitch 03 flooded; 32A power box submerged. Needs covered annex.</div>
-          </div>
-
-          <!-- Signal 3 -->
-          <div class="signal-card" id="sig-card-3">
-            <div class="signal-card-head">
-              <div class="signal-icon icon-blue">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#557f9e" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              </div>
-              <span class="signal-tag">CHECK-IN SYSTEM</span>
-              <span class="sev-pill sev-med" id="sig-sev-3">MEDIUM</span>
-            </div>
-            <div class="signal-title" id="sig-title-3">Connectivity unstable</div>
-            <div class="signal-text" id="sig-text-3">East Gate ticket scanners 68% packet loss. Offline fallback triggered.</div>
-          </div>
-        </section>
-
-        <!-- Recovery Plan (DAG Timeline) & Event Lead Decision (Action Center) -->
-        <div class="plan-and-decision-row">
           
-          <!-- Recovery Plan Card -->
-          <section class="card-box recovery-plan-card" id="recovery-plan-card">
-            <div class="card-box-header">
-              <div>
-                <h3 class="card-box-title">Recovery plan</h3>
-                <p class="card-box-sub">Coordinated actions for this incident</p>
-              </div>
-              <span class="action-count-pill" id="dag-summary-tag">4 ACTIONS</span>
-            </div>
+          <div class="ops-bar-divider"></div>
 
-            <!-- Visual Timeline -->
-            <div class="timeline-container" id="timeline-container">
-              <!-- Dynamically rendered timeline steps -->
-            </div>
-          </section>
-
-          <!-- Event Lead Decision (UiPath Action Center Card) -->
-          <section class="card-box decision-card" id="decision-card">
-            <div class="card-box-header">
-              <div>
-                <h3 class="card-box-title">Event lead decision</h3>
-              </div>
-              <span class="review-status-pill" id="ac-review-tag">
-                <span class="dot-amber"></span>
-                <span>YOUR REVIEW</span>
-              </span>
-            </div>
-
-            <div class="option-label">RECOMMENDED OPTION</div>
-            <div class="recommended-option-box">
-              <div class="option-check-circle">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#208779" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-              </div>
-              <div class="option-text-group">
-                <strong class="option-name" id="ac-opt-name">Move performances to Main Hall</strong>
-                <p class="option-desc" id="ac-opt-rationale">Move Headliner concert indoors to Pavilion Hall A (capacity 500, wheelchair accessible), reassign flooded food truck to covered Annex Hall B, and switch East Gate scanners to offline mode.</p>
-              </div>
-            </div>
-
-            <div class="safety-checks-section">
-              <div class="checks-header">CHECKS &amp; INTEGRITY</div>
-              <div class="checks-pills-row" id="ac-checks-row">
-                <div class="check-pill pill-pass">
-                  <span class="pill-dot dot-green"></span>
-                  <span>Capacity passed</span>
-                </div>
-                <div class="check-pill pill-warn" id="check-access-pill">
-                  <span class="pill-dot dot-amber"></span>
-                  <span>Access review verified</span>
-                </div>
-                <div class="check-pill pill-neutral" id="check-hash-pill" title="Cryptographic SHA-256 payload lock">
-                  <span class="pill-dot dot-teal"></span>
-                  <span id="ac-hash-status">SHA-256 Verified</span>
-                </div>
-              </div>
-              <div class="evidence-link-row">
-                <span id="ac-evidence-meta">Review evidence · 3 sources attached</span>
-                <span class="hash-short mono" id="ac-hash-display">Hash: 9f7d1109f5ed...</span>
-              </div>
-            </div>
-
-            <!-- Action Center Buttons -->
-            <div class="decision-buttons-row">
-              <button class="btn-decision-primary" id="cta-approve">
-                <span>Approve plan</span>
-              </button>
-              <button class="btn-decision-secondary" id="cta-edit">
-                <span>Edit plan</span>
-              </button>
-              <button class="btn-decision-tertiary" id="cta-escalate">
-                <span>Request info</span>
-              </button>
-            </div>
-          </section>
-
+          <!-- Scenario Suite Ribbon -->
+          <div class="scenario-selector-wrap">
+            <label for="scenario-dropdown" class="scen-label">SCENARIO:</label>
+            <select id="scenario-dropdown" class="scenario-select">
+              <option value="E-01" selected>E-01: Cascading Showcase (Happy Path)</option>
+              <option value="E-02">E-02: Capacity Safety Gate (450 &gt; 200)</option>
+              <option value="E-03">E-03: Accessibility Barrier Gate</option>
+              <option value="E-04">E-04: Adversarial Injection Defense</option>
+              <option value="E-05">E-05: Stale Evidence Guardrail</option>
+              <option value="E-06">E-06: Malformed Telemetry Repair</option>
+              <option value="E-07">E-07: Transient 503 Retry &amp; Idempotency</option>
+              <option value="E-08">E-08: Permanent Failure &amp; Downstream Pause</option>
+              <option value="E-09">E-09: SHA-256 Tampering Lock</option>
+              <option value="E-10">E-10: Human Approval Timeout</option>
+              <option value="E-11">E-11: Duplicate Submission Deduplication</option>
+              <option value="E-12">E-12: Full Check-in Outage Fallback</option>
+            </select>
+          </div>
         </div>
 
-        <!-- Bottom System Status & Real-Time Audit Ledger -->
-        <section class="card-box system-status-card" id="system-status-card">
-          <div class="system-status-left">
-            <h4 class="status-card-title">System status</h4>
-            <p class="status-card-sub">The plan is checked before anything is actioned</p>
+        <div class="ops-bar-right">
+          <button class="btn-run-sim" id="btn-playback-run">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>SIMULATE RECOVERY</span>
+          </button>
+
+          <div class="live-badge" id="live-indicator-badge">
+            <span class="live-dot-pulse"></span>
+            <span class="live-text" id="tele-sim-status">LIVE SIMULATION</span>
           </div>
 
-          <div class="status-indicators-group">
-            <div class="status-col">
-              <div class="status-head">
-                <span class="indicator-dot dot-green"></span>
-                <strong>Evidence verified</strong>
-              </div>
-              <span class="status-sub" id="stat-ev-text">3 sources linked</span>
-            </div>
+          <a href="#landing-hero" class="btn-back-landing" id="btn-back-landing">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+            <span>Showcase View</span>
+          </a>
+        </div>
+      </nav>
 
-            <div class="status-col">
-              <div class="status-head">
-                <span class="indicator-dot dot-green"></span>
-                <strong>Rules checked</strong>
-              </div>
-              <span class="status-sub" id="stat-rules-text">1 review flagged</span>
-            </div>
+      <div class="app-body">
+        <!-- Left Sidebar -->
+        <aside class="sidebar">
+          <div class="sidebar-section">
+            <div class="section-title">WORKSPACE</div>
+            <nav class="sidebar-nav">
+              <a href="#operations-dashboard" class="nav-link active">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+                <span>Overview</span>
+              </a>
+              <a href="#incident-banner" class="nav-link">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span>Incidents</span>
+              </a>
+              <a href="#recovery-plan-card" class="nav-link">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span>Event plan</span>
+              </a>
+              <a href="#signal-cards" class="nav-link">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Vendors</span>
+              </a>
+              <a href="#system-status-card" class="nav-link">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <span>Activity</span>
+              </a>
+            </nav>
+          </div>
 
-            <div class="status-col">
-              <div class="status-head">
-                <span class="indicator-dot dot-green"></span>
-                <strong>Mock actions ready</strong>
+          <div class="sidebar-divider"></div>
+
+          <div class="sidebar-section">
+            <div class="section-title">TODAY'S EVENT</div>
+            <div class="event-meta-card">
+              <div class="event-title-row">
+                <span class="event-dot"></span>
+                <span class="event-name" id="tele-event">Riverside Community Festival</span>
               </div>
-              <span class="status-sub" id="stat-actions-text">No messages sent</span>
+              <div class="event-sub">21 Nov · Riverside Park</div>
             </div>
           </div>
 
-          <div class="activity-ticker-divider"></div>
-
-          <div class="latest-activity-deck">
-            <div class="activity-label">LATEST ACTIVITY</div>
-            <div class="activity-item" id="latest-audit-item" aria-live="polite" role="status">
-              <span class="activity-dot"></span>
-              <span class="activity-time" id="latest-audit-time">14:07</span>
-              <span class="activity-msg" id="latest-audit-msg">· Recovery options generated</span>
+          <div class="sidebar-footer">
+            <div class="help-card" id="btn-export-artifact">
+              <div class="help-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </div>
+              <div class="help-text">
+                <strong>Export Incident Report</strong>
+                <span>Download post-mortem .md</span>
+              </div>
             </div>
           </div>
-        </section>
+        </aside>
 
-        <!-- Footer -->
-        <footer class="app-footer">
-          <span class="footer-left">EventRescue · Human-approved coordination for events that don't go to plan.</span>
-          <span class="footer-right">DEMO ENVIRONMENT · UiPath Maestro Challenge</span>
-        </footer>
+        <!-- Main Command Dashboard Workspace -->
+        <main class="main-content">
+          
+          <!-- Page Title & Status Header -->
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Festival Command Center</h1>
+              <p class="page-subtitle">Saturday, 21 November · Riverside Community Festival • Case: <span id="tele-case-id" class="case-id-tag">CASE-SUMMERFEST-F75C51</span></p>
+            </div>
+            <div class="page-status-cluster">
+              <div class="status-pill status-pill-active" id="tele-response-state">
+                <span class="status-dot"></span>
+                <span id="tele-state">Response in progress</span>
+              </div>
+              <span class="last-updated" id="tele-clock">Updated just now</span>
+            </div>
+          </div>
 
-      </main>
-    </div>
+          <!-- Active Incident Banner -->
+          <section class="incident-banner" id="incident-banner">
+            <div class="incident-stripe"></div>
+            <div class="incident-alert-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF334B" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div class="incident-details">
+              <div class="incident-badge-row">
+                <span class="alert-type-badge" id="inc-badge-cat">ACTIVE INCIDENT · HIGH PRIORITY</span>
+                <span class="sub-id-pill" id="sub-id-badge">SUB-2026-001</span>
+              </div>
+              <h2 class="incident-heading" id="inc-headline">Weather disruption · Outdoor stage</h2>
+              <p class="incident-description" id="inc-desc">Heavy rain and 65km/h wind gusts forecast during main performance window. Food truck pitch flooded and East Gate mesh Wi-Fi lagging.</p>
+            </div>
+            <div class="forecast-box">
+              <div class="forecast-label">FORECAST WINDOW</div>
+              <div class="forecast-time" id="inc-forecast-window">14:00 – 16:30</div>
+              <div class="forecast-bar-track">
+                <div class="forecast-bar-fill"></div>
+                <div class="forecast-indicator-dot"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Signal & Evidence Cards -->
+          <section class="signals-grid" id="signal-cards">
+            <!-- Signal 1 -->
+            <div class="signal-card" id="sig-card-1">
+              <div class="signal-card-head">
+                <div class="signal-icon icon-coral">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FF334B" stroke-width="2" stroke-linecap="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+                </div>
+                <span class="signal-tag">WEATHER ALERT</span>
+                <span class="sev-pill sev-high" id="sig-sev-1">HIGH</span>
+              </div>
+              <div class="signal-title" id="sig-title-1">Outdoor stage at risk</div>
+              <div class="signal-text" id="sig-text-1">Rain overlaps main performance window (65km/h gusts forecast).</div>
+            </div>
+
+            <!-- Signal 2 -->
+            <div class="signal-card" id="sig-card-2">
+              <div class="signal-card-head">
+                <div class="signal-icon icon-amber">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFB800" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </div>
+                <span class="signal-tag">VENDOR UPDATE</span>
+                <span class="sev-pill sev-med" id="sig-sev-2">MEDIUM</span>
+              </div>
+              <div class="signal-title" id="sig-title-2">Vendor pitch unavailable</div>
+              <div class="signal-text" id="sig-text-2">Pitch 03 flooded; 32A power box submerged. Needs covered annex.</div>
+            </div>
+
+            <!-- Signal 3 -->
+            <div class="signal-card" id="sig-card-3">
+              <div class="signal-card-head">
+                <div class="signal-icon icon-blue">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00E5FF" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <span class="signal-tag">CHECK-IN SYSTEM</span>
+                <span class="sev-pill sev-med" id="sig-sev-3">MEDIUM</span>
+              </div>
+              <div class="signal-title" id="sig-title-3">Connectivity unstable</div>
+              <div class="signal-text" id="sig-text-3">East Gate ticket scanners 68% packet loss. Offline fallback triggered.</div>
+            </div>
+          </section>
+
+          <!-- Recovery Plan (DAG Timeline) & Event Lead Decision (Action Center) -->
+          <div class="plan-and-decision-row">
+            
+            <!-- Recovery Plan Card -->
+            <section class="card-box recovery-plan-card" id="recovery-plan-card">
+              <div class="card-box-header">
+                <div>
+                  <h3 class="card-box-title">Recovery plan</h3>
+                  <p class="card-box-sub">Coordinated actions for this incident</p>
+                </div>
+                <span class="action-count-pill" id="dag-summary-tag">4 ACTIONS</span>
+              </div>
+
+              <!-- Visual Timeline -->
+              <div class="timeline-container" id="timeline-container">
+                <!-- Dynamically rendered timeline steps -->
+              </div>
+            </section>
+
+            <!-- Event Lead Decision (UiPath Action Center Card) -->
+            <section class="card-box decision-card" id="decision-card">
+              <div class="card-box-header">
+                <div>
+                  <h3 class="card-box-title">Event lead decision</h3>
+                </div>
+                <span class="review-status-pill" id="ac-review-tag">
+                  <span class="dot-amber"></span>
+                  <span>YOUR REVIEW</span>
+                </span>
+              </div>
+
+              <div class="option-label">RECOMMENDED OPTION</div>
+              <div class="recommended-option-box">
+                <div class="option-check-circle">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <div class="option-text-group">
+                  <strong class="option-name" id="ac-opt-name">Move performances to Main Hall</strong>
+                  <p class="option-desc" id="ac-opt-rationale">Move Headliner concert indoors to Pavilion Hall A (capacity 500, wheelchair accessible), reassign flooded food truck to covered Annex Hall B, and switch East Gate scanners to offline mode.</p>
+                </div>
+              </div>
+
+              <div class="safety-checks-section">
+                <div class="checks-header">CHECKS &amp; INTEGRITY</div>
+                <div class="checks-pills-row" id="ac-checks-row">
+                  <div class="check-pill pill-pass">
+                    <span class="pill-dot dot-green"></span>
+                    <span>Capacity passed</span>
+                  </div>
+                  <div class="check-pill pill-warn" id="check-access-pill">
+                    <span class="pill-dot dot-amber"></span>
+                    <span>Access review verified</span>
+                  </div>
+                  <div class="check-pill pill-neutral" id="check-hash-pill" title="Cryptographic SHA-256 payload lock">
+                    <span class="pill-dot dot-teal"></span>
+                    <span id="ac-hash-status">SHA-256 Verified</span>
+                  </div>
+                </div>
+                <div class="evidence-link-row">
+                  <span id="ac-evidence-meta">Review evidence · 3 sources attached</span>
+                  <span class="hash-short mono" id="ac-hash-display">Hash: 9f7d1109f5ed...</span>
+                </div>
+              </div>
+
+              <!-- Action Center Buttons -->
+              <div class="decision-buttons-row">
+                <button class="btn-decision-primary" id="cta-approve">
+                  <span>Approve plan</span>
+                </button>
+                <button class="btn-decision-secondary" id="cta-edit">
+                  <span>Edit plan</span>
+                </button>
+                <button class="btn-decision-tertiary" id="cta-escalate">
+                  <span>Request info</span>
+                </button>
+              </div>
+            </section>
+
+          </div>
+
+          <!-- Bottom System Status & Real-Time Audit Ledger -->
+          <section class="card-box system-status-card" id="system-status-card">
+            <div class="system-status-left">
+              <h4 class="status-card-title">System status</h4>
+              <p class="status-card-sub">The plan is checked before anything is actioned</p>
+            </div>
+
+            <div class="status-indicators-group">
+              <div class="status-col">
+                <div class="status-head">
+                  <span class="indicator-dot dot-green"></span>
+                  <strong>Evidence verified</strong>
+                </div>
+                <span class="status-sub" id="stat-ev-text">3 sources linked</span>
+              </div>
+
+              <div class="status-col">
+                <div class="status-head">
+                  <span class="indicator-dot dot-green"></span>
+                  <strong>Rules checked</strong>
+                </div>
+                <span class="status-sub" id="stat-rules-text">1 review flagged</span>
+              </div>
+
+              <div class="status-col">
+                <div class="status-head">
+                  <span class="indicator-dot dot-green"></span>
+                  <strong>Mock actions ready</strong>
+                </div>
+                <span class="status-sub" id="stat-actions-text">No messages sent</span>
+              </div>
+            </div>
+
+            <div class="activity-ticker-divider"></div>
+
+            <div class="latest-activity-deck">
+              <div class="activity-label">LATEST ACTIVITY</div>
+              <div class="activity-item" id="latest-audit-item" aria-live="polite" role="status">
+                <span class="activity-dot"></span>
+                <span class="activity-time" id="latest-audit-time">14:07</span>
+                <span class="activity-msg" id="latest-audit-msg">· Recovery options generated</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Footer -->
+          <footer class="app-footer">
+            <span class="footer-left">EventRescue Maestro · Human-approved autonomous coordination for live events.</span>
+            <span class="footer-right">DEMO ENVIRONMENT · UiPath Maestro Challenge</span>
+          </footer>
+
+        </main>
+      </div>
+
+    </section>
 
   </div>
 
@@ -391,6 +463,9 @@
       </form>
     </div>
   </dialog>
+
+  <!-- Interactive Telemetry Hotspot Tooltip Element -->
+  <div id="hotspot-tooltip" class="hotspot-tooltip-card"></div>
 
   <script src="app.js"></script>
 </body>
