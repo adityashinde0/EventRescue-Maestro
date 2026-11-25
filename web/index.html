@@ -44,9 +44,9 @@
             </a>
 
             <!-- Live Status Active Pill Badge -->
-            <div class="hero-status-pill" id="hero-status-pill" role="status" title="Live Status: Autonomous Crisis Command Active (Click to inspect)">
+            <button type="button" class="hero-status-pill" id="hero-status-pill" title="Live Status: Autonomous Crisis Command Active (Click to inspect)">
               <span class="hero-status-label">Live Status: Active</span>
-            </div>
+            </button>
           </div>
         </header>
 
@@ -83,23 +83,23 @@
         </div>
 
         <!-- Interactive Telemetry Hotspots on 3D Diorama Elements (invisible at rest, info on hover) -->
-        <div class="diorama-pin pin-rain" style="left: 59.5%; top: 21%;" data-tooltip="Rain Alert: 65km/h wind gusts forecast during headliner window" data-target="sig-card-1" aria-label="Stage Rain Alert"></div>
+        <div class="diorama-pin pin-rain" role="button" tabindex="0" style="left: 59.5%; top: 21%;" data-tooltip="Rain Alert: 65km/h wind gusts forecast during headliner window" data-target="sig-card-1" aria-label="Stage Rain Alert"></div>
 
-        <div class="diorama-pin pin-cables" style="left: 44%; top: 56%;" data-tooltip="Flooded Outlet: 32A power junction submerged at Pitch 03" data-target="sig-card-2" aria-label="Crisis Cables / Submerged Power"></div>
+        <div class="diorama-pin pin-cables" role="button" tabindex="0" style="left: 44%; top: 56%;" data-tooltip="Flooded Outlet: 32A power junction submerged at Pitch 03" data-target="sig-card-2" aria-label="Crisis Cables / Submerged Power"></div>
 
-        <div class="diorama-pin pin-gate" style="left: 42%; top: 62%;" data-tooltip="Gate Down: East Gate scanners 68% packet loss; offline mode" data-target="sig-card-3" aria-label="Gate Down Alert"></div>
+        <div class="diorama-pin pin-gate" role="button" tabindex="0" style="left: 42%; top: 62%;" data-tooltip="Gate Down: East Gate scanners 68% packet loss; offline mode" data-target="sig-card-3" aria-label="Gate Down Alert"></div>
 
-        <div class="diorama-pin pin-hub" style="left: 74.5%; top: 58%;" data-tooltip="Central Hub: Multi-agent telemetry consolidation & DAG planning" data-target="recovery-plan-card" aria-label="Central Hub"></div>
+        <div class="diorama-pin pin-hub" role="button" tabindex="0" style="left: 74.5%; top: 58%;" data-tooltip="Central Hub: Multi-agent telemetry consolidation & DAG planning" data-target="recovery-plan-card" aria-label="Central Hub"></div>
 
-        <div class="diorama-pin pin-sha" style="left: 76%; top: 38%;" data-tooltip="SHA-256 Cryptographic Shield: RFC 8785 canonical hash verification" data-target="decision-card" aria-label="SHA-256 Lock"></div>
+        <div class="diorama-pin pin-sha" role="button" tabindex="0" style="left: 76%; top: 38%;" data-tooltip="SHA-256 Cryptographic Shield: RFC 8785 canonical hash verification" data-target="decision-card" aria-label="SHA-256 Lock"></div>
 
-        <div class="diorama-pin pin-operator" style="left: 87.5%; top: 37%;" data-tooltip="Human Sign-Off: UiPath Action Center lead decision gate" data-target="decision-card" aria-label="Human Operator"></div>
+        <div class="diorama-pin pin-operator" role="button" tabindex="0" style="left: 87.5%; top: 37%;" data-tooltip="Human Sign-Off: UiPath Action Center lead decision gate" data-target="decision-card" aria-label="Human Operator"></div>
 
-        <div class="diorama-pin pin-action" style="left: 83%; top: 68%;" data-tooltip="Action Chain: Topological wave execution order" data-target="recovery-plan-card" aria-label="Action Chain"></div>
+        <div class="diorama-pin pin-action" role="button" tabindex="0" style="left: 83%; top: 68%;" data-tooltip="Action Chain: Topological wave execution order" data-target="recovery-plan-card" aria-label="Action Chain"></div>
 
-        <div class="diorama-pin pin-resolution" style="left: 77%; top: 80%;" data-tooltip="Resolution Paths: Dispatched physical logistics & attendee notifications" data-target="system-status-card" aria-label="Resolution Paths"></div>
+        <div class="diorama-pin pin-resolution" role="button" tabindex="0" style="left: 77%; top: 80%;" data-tooltip="Resolution Paths: Dispatched physical logistics & attendee notifications" data-target="system-status-card" aria-label="Resolution Paths"></div>
 
-        <div class="diorama-pin pin-ambulances" style="left: 77%; top: 88%;" data-tooltip="Emergency Logistics: 2 ambulances & mobile medical tents standing by" data-target="system-status-card" aria-label="Emergency Logistics"></div>
+        <div class="diorama-pin pin-ambulances" role="button" tabindex="0" style="left: 77%; top: 88%;" data-tooltip="Emergency Logistics: 2 ambulances & mobile medical tents standing by" data-target="system-status-card" aria-label="Emergency Logistics"></div>
 
         <!-- Bottom Stepper Units: Organized 4-Stage Pipeline Bar -->
         <nav class="hero-stepper-track" aria-label="Incident Lifecycle Pipeline">
@@ -174,7 +174,7 @@
         </div>
 
         <div class="ops-bar-right">
-          <button class="btn-run-sim" id="btn-playback-run">
+          <button type="button" class="btn-run-sim" id="btn-playback-run">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
             <span>SIMULATE RECOVERY</span>
           </button>
@@ -233,7 +233,7 @@
           </div>
 
           <div class="sidebar-footer">
-            <div class="help-card" id="btn-export-artifact">
+            <button type="button" class="help-card" id="btn-export-artifact">
               <div class="help-icon">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               </div>
@@ -241,7 +241,7 @@
                 <strong>Export Incident Report</strong>
                 <span>Download post-mortem .md</span>
               </div>
-            </div>
+            </button>
           </div>
         </aside>
 
@@ -267,7 +267,7 @@
           <section class="incident-banner" id="incident-banner">
             <div class="incident-stripe"></div>
             <div class="incident-alert-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF334B" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#DC4C58" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             </div>
             <div class="incident-details">
               <div class="incident-badge-row">
@@ -293,7 +293,7 @@
             <div class="signal-card" id="sig-card-1">
               <div class="signal-card-head">
                 <div class="signal-icon icon-coral">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FF334B" stroke-width="2" stroke-linecap="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#DC4C58" stroke-width="2" stroke-linecap="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
                 </div>
                 <span class="signal-tag">WEATHER ALERT</span>
                 <span class="sev-pill sev-high" id="sig-sev-1">HIGH</span>
@@ -306,7 +306,7 @@
             <div class="signal-card" id="sig-card-2">
               <div class="signal-card-head">
                 <div class="signal-icon icon-amber">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFB800" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D99B26" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
                 </div>
                 <span class="signal-tag">VENDOR UPDATE</span>
                 <span class="sev-pill sev-med" id="sig-sev-2">MEDIUM</span>
@@ -319,7 +319,7 @@
             <div class="signal-card" id="sig-card-3">
               <div class="signal-card-head">
                 <div class="signal-icon icon-blue">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00E5FF" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64A8D1" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 </div>
                 <span class="signal-tag">CHECK-IN SYSTEM</span>
                 <span class="sev-pill sev-med" id="sig-sev-3">MEDIUM</span>
@@ -363,7 +363,7 @@
               <div class="option-label">RECOMMENDED OPTION</div>
               <div class="recommended-option-box">
                 <div class="option-check-circle">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2E9E73" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                 </div>
                 <div class="option-text-group">
                   <strong class="option-name" id="ac-opt-name">Move performances to Main Hall</strong>
@@ -392,13 +392,13 @@
 
               <!-- Action Center Buttons -->
               <div class="decision-buttons-row">
-                <button class="btn-decision-primary" id="cta-approve">
+                <button type="button" class="btn-decision-primary" id="cta-approve">
                   <span>Approve plan</span>
                 </button>
-                <button class="btn-decision-secondary" id="cta-edit">
+                <button type="button" class="btn-decision-secondary" id="cta-edit">
                   <span>Edit plan</span>
                 </button>
-                <button class="btn-decision-tertiary" id="cta-escalate">
+                <button type="button" class="btn-decision-tertiary" id="cta-escalate">
                   <span>Request info</span>
                 </button>
               </div>
@@ -419,7 +419,7 @@
             <div class="status-indicators-group">
               <div class="status-col">
                 <div class="status-head">
-                  <span class="indicator-dot dot-green"></span>
+                  <span class="indicator-dot dot-green" id="stat-ev-dot"></span>
                   <strong>Evidence verified</strong>
                 </div>
                 <span class="status-sub" id="stat-ev-text">3 sources linked</span>
@@ -427,7 +427,7 @@
 
               <div class="status-col">
                 <div class="status-head">
-                  <span class="indicator-dot dot-amber"></span>
+                  <span class="indicator-dot dot-amber" id="stat-rules-dot"></span>
                   <strong>Rules checked</strong>
                 </div>
                 <span class="status-sub" id="stat-rules-text">1 review flagged</span>
@@ -435,7 +435,7 @@
 
               <div class="status-col">
                 <div class="status-head">
-                  <span class="indicator-dot dot-teal"></span>
+                  <span class="indicator-dot dot-teal" id="stat-actions-dot"></span>
                   <strong>Mock actions ready</strong>
                 </div>
                 <span class="status-sub" id="stat-actions-text">No messages sent</span>

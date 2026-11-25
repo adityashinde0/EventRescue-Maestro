@@ -462,17 +462,116 @@ const SCENARIOS = {
   }
 };
 
+const VENUE_CONSTRAINTS = {
+  "ZONE-HALL-A": { capacity: 500, accessible: true, label: "Pavilion Hall A" },
+  "ZONE-HALL-B": { capacity: 200, accessible: true, label: "Community Annex Hall B" },
+  "ZONE-MEZZANINE-C": { capacity: 180, accessible: false, label: "Upper Mezzanine Lounge C" }
+};
+
 let activeKey = "E-01";
 let isSimulating = false;
+let simulationToken = 0;
+let toastTimer = null;
 
 // ============================================================================
 // 2. DOM POPULATION & RENDERING
 // ============================================================================
 
+/**
+ * Evaluates deterministic safety and integrity blockers for a scenario decision.
+ */
+function getGateBlockers(data) {
+  const blockers = [];
+  if (!data.decision.capacityPass) blockers.push("capacity exceeded");
+  if (!data.decision.accessPass) blockers.push("accessibility barrier");
+  if (!data.decision.hashVerified) blockers.push("SHA-256 verification lock");
+  return blockers;
+}
+
+/**
+ * Validates Plan v2 edits against venue capacity and step-free access limits.
+ */
+function evaluatePlanConstraints(zone, relocateCount) {
+  const venue = VENUE_CONSTRAINTS[zone] || VENUE_CONSTRAINTS["ZONE-HALL-A"];
+  const count = Number.isFinite(relocateCount) && relocateCount > 0 ? relocateCount : 0;
+  return {
+    venue,
+    capacityPass: count > 0 && count <= venue.capacity,
+    accessPass: venue.accessible
+  };
+}
+
+function updateCheckPill(pillEl, passed, passLabel, failLabel) {
+  if (!pillEl) return;
+  pillEl.className = passed ? "check-pill pill-pass" : "check-pill pill-warn";
+  pillEl.textContent = passed ? passLabel : failLabel;
+}
+
+function setIndicatorDotClass(dotEl, dotClass) {
+  if (dotEl) {
+    dotEl.className = `indicator-dot ${dotClass}`;
+  }
+}
+
+function updateReviewBadge(stateText) {
+  const reviewPill = document.getElementById("ac-review-tag");
+  if (!reviewPill) return;
+  const lower = (stateText || "").toLowerCase();
+  let dotClass = "dot-amber";
+  let label = "YOUR REVIEW";
+
+  if (lower.includes("approved")) {
+    dotClass = "dot-green";
+    label = "APPROVED";
+  } else if (lower.includes("blocked") || lower.includes("revoked")) {
+    dotClass = "dot-red";
+    label = "GATE BLOCKED";
+  } else if (lower.includes("escalated")) {
+    dotClass = "dot-amber";
+    label = "ESCALATED";
+  } else if (lower.includes("resolved")) {
+    dotClass = "dot-green";
+    label = "RESOLVED";
+  }
+
+  reviewPill.replaceChildren();
+  const dot = document.createElement("span");
+  dot.className = dotClass;
+  const text = document.createElement("span");
+  text.textContent = label;
+  reviewPill.append(dot, text);
+}
+
+function updateSystemStatusDots(data, blockers) {
+  const evText = (data.systemStatus.evText || "").toLowerCase();
+  const rulesText = (data.systemStatus.rulesText || "").toLowerCase();
+  const actionsText = (data.systemStatus.actionsText || "").toLowerCase();
+
+  setIndicatorDotClass(
+    document.getElementById("stat-ev-dot"),
+    evText.includes("stale") ? "dot-amber" : "dot-green"
+  );
+  setIndicatorDotClass(
+    document.getElementById("stat-rules-dot"),
+    blockers.length > 0 || rulesText.includes("violation") || rulesText.includes("tamper")
+      ? "dot-red"
+      : rulesText.includes("warning") || rulesText.includes("timeout") || rulesText.includes("breaker")
+        ? "dot-amber"
+        : "dot-green"
+  );
+  setIndicatorDotClass(
+    document.getElementById("stat-actions-dot"),
+    actionsText.includes("blocked") ? "dot-red" : actionsText.includes("sent") || actionsText.includes("active") ? "dot-green" : "dot-teal"
+  );
+}
+
 function renderScenario(key) {
   const data = SCENARIOS[key];
   if (!data) return;
 
+  // Cancel any in-flight simulation belonging to a previous scenario.
+  simulationToken += 1;
+  isSimulating = false;
   activeKey = key;
 
   // Header & Status
@@ -508,51 +607,33 @@ function renderScenario(key) {
   document.getElementById("ac-evidence-meta").textContent = `Review evidence · ${data.decision.evidenceSources}`;
   document.getElementById("ac-hash-display").textContent = `Hash: ${data.decision.hash.slice(0, 14)}...`;
 
-  const capPill = document.getElementById("check-capacity-pill");
-  if (capPill) {
-    if (data.decision.capacityPass) {
-      capPill.className = "check-pill pill-pass";
-      capPill.innerHTML = `<span>Capacity passed</span>`;
-    } else {
-      capPill.className = "check-pill pill-warn";
-      capPill.innerHTML = `<span>Capacity exceeded</span>`;
-    }
-  }
-
-  const accessPill = document.getElementById("check-access-pill");
-  if (accessPill) {
-    if (data.decision.accessPass) {
-      accessPill.className = "check-pill pill-pass";
-      accessPill.innerHTML = `<span>Access review verified</span>`;
-    } else {
-      accessPill.className = "check-pill pill-warn";
-      accessPill.innerHTML = `<span>Access review needed</span>`;
-    }
-  }
-
-  const reviewPill = document.getElementById("ac-review-tag");
-  if (reviewPill) {
-    if (data.state.toLowerCase().includes("blocked") || data.state.toLowerCase().includes("revoked")) {
-      reviewPill.innerHTML = `<span class="dot-amber"></span><span>GATE BLOCKED</span>`;
-    } else if (data.state.toLowerCase().includes("escalated")) {
-      reviewPill.innerHTML = `<span class="dot-amber"></span><span>ESCALATED</span>`;
-    } else if (data.state.toLowerCase().includes("resolved")) {
-      reviewPill.innerHTML = `<span class="dot-green"></span><span>RESOLVED</span>`;
-    } else {
-      reviewPill.innerHTML = `<span class="dot-amber"></span><span>YOUR REVIEW</span>`;
-    }
-  }
+  updateCheckPill(
+    document.getElementById("check-capacity-pill"),
+    data.decision.capacityPass,
+    "Capacity passed",
+    "Capacity exceeded"
+  );
+  updateCheckPill(
+    document.getElementById("check-access-pill"),
+    data.decision.accessPass,
+    "Access review verified",
+    "Access review needed"
+  );
 
   const hashPill = document.getElementById("check-hash-pill");
   const hashStatus = document.getElementById("ac-hash-status");
   if (hashPill && hashStatus) {
-    if (data.decision.hashVerified) {
-      hashPill.className = "check-pill pill-pass";
-      hashStatus.textContent = "SHA-256 Verified";
-    } else {
-      hashPill.className = "check-pill pill-warn";
-      hashStatus.textContent = "Hash Mismatch / Lock";
-    }
+    hashPill.className = data.decision.hashVerified ? "check-pill pill-pass" : "check-pill pill-warn";
+    hashStatus.textContent = data.decision.hashVerified ? "SHA-256 Verified" : "Hash Mismatch / Lock";
+  }
+
+  updateReviewBadge(data.state);
+
+  const blockers = getGateBlockers(data);
+  const btnApprove = document.getElementById("cta-approve");
+  if (btnApprove) {
+    btnApprove.classList.toggle("btn-blocked", blockers.length > 0);
+    btnApprove.setAttribute("aria-disabled", String(blockers.length > 0));
   }
 
   // System Status
@@ -561,12 +642,15 @@ function renderScenario(key) {
   document.getElementById("stat-actions-text").textContent = data.systemStatus.actionsText;
   document.getElementById("latest-audit-time").textContent = data.systemStatus.auditTime;
   document.getElementById("latest-audit-msg").textContent = ` ${data.systemStatus.auditMsg}`;
+  updateSystemStatusDots(data, blockers);
 
-  // Sync Dropdown
+  // Sync Dropdown & Simulation Label
   const select = document.getElementById("scenario-dropdown");
   if (select && select.value !== key) {
     select.value = key;
   }
+  const simLabel = document.getElementById("tele-sim-status");
+  if (simLabel) simLabel.textContent = "LIVE SIMULATION";
 }
 
 function renderTimeline(steps) {
@@ -580,7 +664,7 @@ function renderTimeline(steps) {
 
     let markerHtml = "";
     if (s.marker === "completed") {
-      markerHtml = `<div class="step-marker marker-completed"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>`;
+      markerHtml = `<div class="step-marker marker-completed"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3BB385" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>`;
     } else if (s.marker === "review") {
       markerHtml = `<div class="step-marker marker-review">!</div>`;
     } else {
@@ -608,21 +692,26 @@ function renderTimeline(steps) {
 async function runPlaybackSimulation() {
   if (isSimulating) return;
   isSimulating = true;
+  const runToken = ++simulationToken;
 
   const btn = document.getElementById("btn-playback-run");
-  const origText = btn.innerHTML;
-  btn.innerHTML = `<span>SIMULATING...</span>`;
-  btn.disabled = true;
+  const simLabel = document.getElementById("tele-sim-status");
+  const origText = btn ? btn.innerHTML : "";
+  if (btn) {
+    btn.textContent = "SIMULATING...";
+    btn.disabled = true;
+  }
+  if (simLabel) simLabel.textContent = "SIMULATING";
 
   try {
     const data = SCENARIOS[activeKey];
     if (!data) return;
 
-    // Reset steps
     const stepEls = document.querySelectorAll(".timeline-step");
     stepEls.forEach(el => el.classList.remove("step-highlight"));
 
     for (let i = 0; i < data.timeline.length; i++) {
+      if (runToken !== simulationToken) return;
       const step = data.timeline[i];
       const row = document.getElementById(`step-row-${step.step}`);
       if (row) {
@@ -635,6 +724,7 @@ async function runPlaybackSimulation() {
       }
 
       await sleep(400);
+      if (runToken !== simulationToken) return;
 
       if (row) {
         const badge = row.querySelector(".step-badge");
@@ -647,29 +737,84 @@ async function runPlaybackSimulation() {
         }
       }
 
-      // Update ticker
       const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const timeStr = `${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")}`;
       document.getElementById("latest-audit-time").textContent = timeStr;
       document.getElementById("latest-audit-msg").textContent = ` · Step ${step.step} (${step.title}): ${step.status}`;
     }
 
-    if (data.state.includes("blocked") || data.state.includes("Neutralized") || data.state.includes("Escalated") || data.state.includes("revoked") || data.timeline.some(t => t.status === "FAILED" || t.status === "BLOCKED")) {
-      showToast("🛑 Deterministic gate blocked hazardous dispatch as expected.", "warning");
-    } else {
-      showToast("✅ Recovery simulation completed successfully!");
-    }
+    if (runToken !== simulationToken) return;
 
+    const blocked =
+      data.state.includes("blocked") ||
+      data.state.includes("Neutralized") ||
+      data.state.includes("Escalated") ||
+      data.state.includes("revoked") ||
+      data.timeline.some(t => t.status === "FAILED" || t.status === "BLOCKED");
+
+    if (blocked) {
+      showToast("Deterministic gate blocked hazardous dispatch as expected.", "warning");
+    } else {
+      showToast("Recovery simulation completed successfully.", "success");
+    }
   } finally {
-    btn.innerHTML = origText;
-    btn.disabled = false;
-    isSimulating = false;
+    if (btn) {
+      btn.innerHTML = origText;
+      btn.disabled = false;
+    }
+    if (simLabel) simLabel.textContent = "LIVE SIMULATION";
+    if (runToken === simulationToken) {
+      isSimulating = false;
+    }
   }
 }
 
 // ============================================================================
 // 4. EVENT LISTENERS & ACTION CENTER DECISIONS
 // ============================================================================
+
+function scrollAndHighlight(el, block = "start") {
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block });
+  el.classList.remove("target-highlight-flash");
+  void el.offsetWidth;
+  el.classList.add("target-highlight-flash");
+}
+
+function showTooltipForPin(pin, tooltip) {
+  const tipText = pin.getAttribute("data-tooltip");
+  if (!tooltip || !tipText) return;
+
+  tooltip.replaceChildren();
+  const colonIdx = tipText.indexOf(":");
+  if (colonIdx !== -1) {
+    const titleEl = document.createElement("strong");
+    titleEl.style.cssText = "display:block;color:#7CB8E0;margin-bottom:0.2rem;font-size:0.78rem;";
+    titleEl.textContent = tipText.slice(0, colonIdx).trim();
+
+    const bodyEl = document.createElement("span");
+    bodyEl.textContent = tipText.slice(colonIdx + 1).trim();
+    tooltip.append(titleEl, bodyEl);
+  } else {
+    tooltip.textContent = tipText;
+  }
+
+  tooltip.classList.add("visible");
+  const rect = pin.getBoundingClientRect();
+  tooltip.style.left = `${Math.min(window.innerWidth - 300, Math.max(10, rect.left + rect.width / 2 - 140))}px`;
+  tooltip.style.top = `${Math.max(12, rect.top - 72)}px`;
+}
+
+async function computeSha256Hex(payloadStr) {
+  try {
+    const msgUint8 = new TextEncoder().encode(payloadStr);
+    const hashBuffer = await window.crypto.subtle.digest("SHA-256", msgUint8);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+  } catch (err) {
+    return "e2c34a819b581c81920ad91a4b889312b" + Date.now().toString(16);
+  }
+}
 
 function setupEventListeners() {
   // Hero CTA Smooth Scroll to Operations Dashboard & Trigger Simulation
@@ -678,13 +823,11 @@ function setupEventListeners() {
     btnDeploy.addEventListener("click", (e) => {
       e.preventDefault();
       const target = document.getElementById("operations-dashboard");
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth" });
-      }
-      showToast("🚀 Deploying Maestro: Autonomous Crisis Command initialized", "info");
+      if (target) target.scrollIntoView({ behavior: "smooth" });
+      showToast("Deploying Maestro: Autonomous Crisis Command initialized.", "info");
       setTimeout(() => {
         runPlaybackSimulation();
-      }, 500);
+      }, 450);
     });
   }
 
@@ -692,50 +835,38 @@ function setupEventListeners() {
   const heroStatus = document.getElementById("hero-status-pill");
   if (heroStatus) {
     heroStatus.addEventListener("click", () => {
-      showToast("🟢 Live Status: All 4 specialist agent modules active (Triage, Crowd Safety, Logistics, Comms).", "success");
+      showToast("Live Status: All 4 specialist agent modules active (Triage, Crowd Safety, Logistics, Comms).", "success");
     });
   }
 
-  // Diorama Telemetry Hotspots and Tooltip Handlers
+  // Diorama Telemetry Hotspots and Tooltip Handlers (hover + keyboard)
   const tooltip = document.getElementById("hotspot-tooltip");
   const dioramaPins = document.querySelectorAll(".diorama-pin");
+  const hideTooltip = () => {
+    if (tooltip) tooltip.classList.remove("visible");
+  };
+
   dioramaPins.forEach((pin) => {
-    pin.addEventListener("mouseenter", () => {
-      const tipText = pin.getAttribute("data-tooltip");
-      if (tooltip && tipText) {
-        const colonIdx = tipText.indexOf(":");
-        if (colonIdx !== -1) {
-          const title = tipText.slice(0, colonIdx).trim();
-          const body = tipText.slice(colonIdx + 1).trim();
-          tooltip.innerHTML = `<strong style="display:block;color:#00E5FF;margin-bottom:0.2rem;font-size:0.78rem;">${title}</strong><span>${body}</span>`;
-        } else {
-          tooltip.textContent = tipText;
-        }
-        tooltip.classList.add("visible");
-        const rect = pin.getBoundingClientRect();
-        tooltip.style.left = `${Math.min(window.innerWidth - 300, Math.max(10, rect.left + rect.width / 2 - 140))}px`;
-        tooltip.style.top = `${Math.max(12, rect.top - 72)}px`;
-      }
-    });
-
-    pin.addEventListener("mouseleave", () => {
-      if (tooltip) {
-        tooltip.classList.remove("visible");
-      }
-    });
-
-    pin.addEventListener("click", () => {
+    const activatePin = () => {
       const targetId = pin.getAttribute("data-target");
-      if (targetId) {
-        const el = document.getElementById(targetId);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
-          el.classList.remove("target-highlight-flash");
-          void el.offsetWidth;
-          el.classList.add("target-highlight-flash");
-          const tipText = pin.getAttribute("data-tooltip") || "Telemetry Target";
-          showToast(`🎯 Navigated to: ${tipText.split(':')[0]}`, "info");
-        }
+      if (!targetId) return;
+      const el = document.getElementById(targetId);
+      if (el) {
+        scrollAndHighlight(el, "center");
+        const tipText = pin.getAttribute("data-tooltip") || "Telemetry Target";
+        showToast(`Navigated to: ${tipText.split(":")[0]}`, "info");
+      }
+    };
+
+    pin.addEventListener("mouseenter", () => showTooltipForPin(pin, tooltip));
+    pin.addEventListener("focus", () => showTooltipForPin(pin, tooltip));
+    pin.addEventListener("mouseleave", hideTooltip);
+    pin.addEventListener("blur", hideTooltip);
+    pin.addEventListener("click", activatePin);
+    pin.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        activatePin();
       }
     });
   });
@@ -747,13 +878,7 @@ function setupEventListeners() {
       e.preventDefault();
       const targetHash = step.getAttribute("href");
       if (targetHash) {
-        const el = document.querySelector(targetHash);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "start" });
-          el.classList.remove("target-highlight-flash");
-          void el.offsetWidth;
-          el.classList.add("target-highlight-flash");
-        }
+        scrollAndHighlight(document.querySelector(targetHash), "start");
       }
       stepperSteps.forEach((s) => s.classList.remove("active"));
       step.classList.add("active");
@@ -762,10 +887,18 @@ function setupEventListeners() {
     });
   });
 
-  // Sidebar Navigation Active State
+  // Sidebar Navigation Active State + Smooth Scroll
   const sidebarLinks = document.querySelectorAll(".sidebar-nav .nav-link");
   sidebarLinks.forEach((link) => {
-    link.addEventListener("click", () => {
+    link.addEventListener("click", (e) => {
+      const targetHash = link.getAttribute("href");
+      if (targetHash && targetHash.startsWith("#")) {
+        const el = document.querySelector(targetHash);
+        if (el) {
+          e.preventDefault();
+          scrollAndHighlight(el, "start");
+        }
+      }
       sidebarLinks.forEach((l) => l.classList.remove("active"));
       link.classList.add("active");
     });
@@ -785,18 +918,27 @@ function setupEventListeners() {
     btnSim.addEventListener("click", runPlaybackSimulation);
   }
 
-  // Approve Plan
+  // Approve Plan (enforces deterministic safety & SHA-256 gates)
   const btnApprove = document.getElementById("cta-approve");
   if (btnApprove) {
     btnApprove.addEventListener("click", () => {
       const data = SCENARIOS[activeKey];
-      const stateEl = document.getElementById("tele-state");
-      stateEl.textContent = "Plan approved & actions dispatched";
-      
-      const reviewPill = document.getElementById("ac-review-tag");
-      reviewPill.innerHTML = `<span class="dot-green"></span><span>APPROVED</span>`;
+      if (!data) return;
 
-      showToast(`✅ Plan approved! SHA-256 hash verified. Actions dispatched to mock adapters.`);
+      const blockers = getGateBlockers(data);
+      if (blockers.length > 0) {
+        scrollAndHighlight(document.getElementById("ac-checks-row"), "center");
+        showToast(
+          `Approval blocked (${blockers.join(", ")}). Use Edit plan to resolve constraints first.`,
+          "warning"
+        );
+        return;
+      }
+
+      data.state = "Plan approved & actions dispatched";
+      document.getElementById("tele-state").textContent = data.state;
+      updateReviewBadge(data.state);
+      showToast("Plan approved. SHA-256 hash verified and actions dispatched to mock adapters.", "success");
     });
   }
 
@@ -830,44 +972,44 @@ function setupEventListeners() {
     formEditPlan.addEventListener("submit", async (e) => {
       e.preventDefault();
       const zone = document.getElementById("edit-target-zone").value;
-      const count = document.getElementById("edit-relocate-count").value;
+      const count = parseInt(document.getElementById("edit-relocate-count").value, 10);
       const checkinMode = document.getElementById("edit-checkin-mode").value;
       const rationale = document.getElementById("edit-rationale").value;
 
-      // Compute new SHA-256 hash
+      const constraints = evaluatePlanConstraints(zone, count);
       const payloadStr = JSON.stringify({
         case_id: SCENARIOS[activeKey].caseId,
         version: "v2",
         target_zone: zone,
-        relocate_count: parseInt(count, 10),
+        relocate_count: count,
         checkin_mode: checkinMode,
-        rationale: rationale,
+        rationale,
         timestamp: new Date().toISOString()
       });
+      const newHashHex = await computeSha256Hex(payloadStr);
 
-      let newHashHex = "";
-      try {
-        const msgUint8 = new TextEncoder().encode(payloadStr);
-        const hashBuffer = await window.crypto.subtle.digest("SHA-256", msgUint8);
-        const hashArray = Array.from(new Uint8Array(hashBuffer));
-        newHashHex = hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
-      } catch (err) {
-        newHashHex = "e2c34a819b581c81920ad91a4b889312b" + Date.now().toString(16);
-      }
-
-      // Update active scenario decision
       const cur = SCENARIOS[activeKey];
-      cur.decision.optionName = `PLAN v2: Relocate to ${zone}`;
+      cur.decision.optionName = `PLAN v2: Relocate to ${constraints.venue.label}`;
       cur.decision.rationale = rationale;
+      cur.decision.capacityPass = constraints.capacityPass;
+      cur.decision.accessPass = constraints.accessPass;
       cur.decision.hash = newHashHex;
       cur.decision.hashVerified = true;
-      cur.state = "Plan v2 (Pending sign-off)";
 
-      // Update UI
+      const blockers = getGateBlockers(cur);
+      cur.state = blockers.length > 0 ? "Plan v2 (Blocked by gate)" : "Plan v2 (Pending sign-off)";
+
       renderScenario(activeKey);
       modal.close();
 
-      showToast(`✏️ Plan v2 saved! New SHA-256 lock: ${newHashHex.slice(0, 14)}...`);
+      if (blockers.length > 0) {
+        showToast(
+          `Plan v2 saved with new SHA-256 (${newHashHex.slice(0, 12)}...), but gate remains blocked: ${blockers.join(", ")}.`,
+          "warning"
+        );
+      } else {
+        showToast(`Plan v2 saved. All gates passed; new SHA-256 lock: ${newHashHex.slice(0, 14)}...`, "success");
+      }
     });
   }
 
@@ -875,13 +1017,11 @@ function setupEventListeners() {
   const btnEscalate = document.getElementById("cta-escalate");
   if (btnEscalate) {
     btnEscalate.addEventListener("click", () => {
-      const stateEl = document.getElementById("tele-state");
-      stateEl.textContent = "Escalated to Safety Director";
-
-      const reviewPill = document.getElementById("ac-review-tag");
-      reviewPill.innerHTML = `<span class="dot-amber"></span><span>ESCALATED</span>`;
-
-      showToast("⚠️ Case escalated to Safety Director. Zero unapproved actions dispatched.");
+      const data = SCENARIOS[activeKey];
+      if (data) data.state = "Escalated to Safety Director";
+      document.getElementById("tele-state").textContent = "Escalated to Safety Director";
+      updateReviewBadge("Escalated");
+      showToast("Case escalated to Safety Director. Zero unapproved actions dispatched.", "warning");
     });
   }
 
@@ -932,7 +1072,7 @@ ${data.timeline.map(t => `${t.step}. **${t.title}** [${t.status}]: ${t.desc}`).j
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      showToast(`📄 Post-Mortem downloaded: POST_MORTEM_${data.caseId}.md`);
+      showToast(`Post-Mortem downloaded: POST_MORTEM_${data.caseId}.md`, "success");
     });
   }
 }
@@ -947,7 +1087,7 @@ function startLiveClock() {
 
   const update = () => {
     const now = new Date();
-    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+    const timeStr = `${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")}:${String(now.getUTCSeconds()).padStart(2, "0")}`;
     clockEl.textContent = `Live · ${timeStr} UTC`;
   };
 
@@ -964,16 +1104,16 @@ function showToast(msg, type = "info") {
       position: fixed;
       bottom: 24px;
       right: 24px;
-      background: #1F2128;
-      color: #FFFFFF;
+      background: #1B1F28;
+      color: #F3F4F6;
       border: 1px solid rgba(255, 255, 255, 0.12);
-      border-left: 4px solid #FF4D29;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
+      border-left: 4px solid #E05D38;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
       padding: 12px 20px;
       border-radius: 8px;
       font-family: var(--font-sans);
       font-size: 0.82rem;
-      font-weight: 650;
+      font-weight: 600;
       z-index: 99999;
       pointer-events: none;
       transition: opacity 0.25s ease, transform 0.25s ease;
@@ -985,18 +1125,20 @@ function showToast(msg, type = "info") {
 
   toast.textContent = msg;
   if (type === "warning") {
-    toast.style.borderLeftColor = "#FF334B";
+    toast.style.borderLeftColor = "#DC4C58";
   } else if (type === "success") {
-    toast.style.borderLeftColor = "#10B981";
+    toast.style.borderLeftColor = "#2E9E73";
   } else {
-    toast.style.borderLeftColor = "#FF4D29";
+    toast.style.borderLeftColor = "#E05D38";
   }
   toast.style.opacity = "1";
   toast.style.transform = "translateY(0)";
 
-  setTimeout(() => {
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
     toast.style.opacity = "0";
     toast.style.transform = "translateY(10px)";
+    toastTimer = null;
   }, 3200);
 }
 
