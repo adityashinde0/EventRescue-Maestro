@@ -508,14 +508,38 @@ function renderScenario(key) {
   document.getElementById("ac-evidence-meta").textContent = `Review evidence · ${data.decision.evidenceSources}`;
   document.getElementById("ac-hash-display").textContent = `Hash: ${data.decision.hash.slice(0, 14)}...`;
 
+  const capPill = document.getElementById("check-capacity-pill");
+  if (capPill) {
+    if (data.decision.capacityPass) {
+      capPill.className = "check-pill pill-pass";
+      capPill.innerHTML = `<span>Capacity passed</span>`;
+    } else {
+      capPill.className = "check-pill pill-warn";
+      capPill.innerHTML = `<span>Capacity exceeded</span>`;
+    }
+  }
+
   const accessPill = document.getElementById("check-access-pill");
   if (accessPill) {
     if (data.decision.accessPass) {
       accessPill.className = "check-pill pill-pass";
-      accessPill.innerHTML = `<span class="pill-dot dot-green"></span><span>Access review verified</span>`;
+      accessPill.innerHTML = `<span>Access review verified</span>`;
     } else {
       accessPill.className = "check-pill pill-warn";
-      accessPill.innerHTML = `<span class="pill-dot dot-amber"></span><span>Access review needed</span>`;
+      accessPill.innerHTML = `<span>Access review needed</span>`;
+    }
+  }
+
+  const reviewPill = document.getElementById("ac-review-tag");
+  if (reviewPill) {
+    if (data.state.toLowerCase().includes("blocked") || data.state.toLowerCase().includes("revoked")) {
+      reviewPill.innerHTML = `<span class="dot-amber"></span><span>GATE BLOCKED</span>`;
+    } else if (data.state.toLowerCase().includes("escalated")) {
+      reviewPill.innerHTML = `<span class="dot-amber"></span><span>ESCALATED</span>`;
+    } else if (data.state.toLowerCase().includes("resolved")) {
+      reviewPill.innerHTML = `<span class="dot-green"></span><span>RESOLVED</span>`;
+    } else {
+      reviewPill.innerHTML = `<span class="dot-amber"></span><span>YOUR REVIEW</span>`;
     }
   }
 
@@ -556,9 +580,9 @@ function renderTimeline(steps) {
 
     let markerHtml = "";
     if (s.marker === "completed") {
-      markerHtml = `<div class="step-marker marker-completed"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#218879" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>`;
+      markerHtml = `<div class="step-marker marker-completed"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>`;
     } else if (s.marker === "review") {
-      markerHtml = `<div class="step-marker marker-review"></div>`;
+      markerHtml = `<div class="step-marker marker-review">!</div>`;
     } else {
       markerHtml = `<div class="step-marker">${s.step}</div>`;
     }
@@ -671,6 +695,81 @@ function setupEventListeners() {
       showToast("🟢 Live Status: All 4 specialist agent modules active (Triage, Crowd Safety, Logistics, Comms).", "success");
     });
   }
+
+  // Diorama Telemetry Hotspots and Tooltip Handlers
+  const tooltip = document.getElementById("hotspot-tooltip");
+  const dioramaPins = document.querySelectorAll(".diorama-pin");
+  dioramaPins.forEach((pin) => {
+    pin.addEventListener("mouseenter", () => {
+      const tipText = pin.getAttribute("data-tooltip");
+      if (tooltip && tipText) {
+        const colonIdx = tipText.indexOf(":");
+        if (colonIdx !== -1) {
+          const title = tipText.slice(0, colonIdx).trim();
+          const body = tipText.slice(colonIdx + 1).trim();
+          tooltip.innerHTML = `<strong style="display:block;color:#00E5FF;margin-bottom:0.2rem;font-size:0.78rem;">${title}</strong><span>${body}</span>`;
+        } else {
+          tooltip.textContent = tipText;
+        }
+        tooltip.classList.add("visible");
+        const rect = pin.getBoundingClientRect();
+        tooltip.style.left = `${Math.min(window.innerWidth - 300, Math.max(10, rect.left + rect.width / 2 - 140))}px`;
+        tooltip.style.top = `${Math.max(12, rect.top - 72)}px`;
+      }
+    });
+
+    pin.addEventListener("mouseleave", () => {
+      if (tooltip) {
+        tooltip.classList.remove("visible");
+      }
+    });
+
+    pin.addEventListener("click", () => {
+      const targetId = pin.getAttribute("data-target");
+      if (targetId) {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.classList.remove("target-highlight-flash");
+          void el.offsetWidth;
+          el.classList.add("target-highlight-flash");
+          const tipText = pin.getAttribute("data-tooltip") || "Telemetry Target";
+          showToast(`🎯 Navigated to: ${tipText.split(':')[0]}`, "info");
+        }
+      }
+    });
+  });
+
+  // Hero Stepper Items
+  const stepperSteps = document.querySelectorAll(".hero-stepper-step");
+  stepperSteps.forEach((step) => {
+    step.addEventListener("click", (e) => {
+      e.preventDefault();
+      const targetHash = step.getAttribute("href");
+      if (targetHash) {
+        const el = document.querySelector(targetHash);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          el.classList.remove("target-highlight-flash");
+          void el.offsetWidth;
+          el.classList.add("target-highlight-flash");
+        }
+      }
+      stepperSteps.forEach((s) => s.classList.remove("active"));
+      step.classList.add("active");
+      const title = step.querySelector(".stepper-title")?.textContent || "";
+      showToast(`Lifecycle Phase: ${title}`, "info");
+    });
+  });
+
+  // Sidebar Navigation Active State
+  const sidebarLinks = document.querySelectorAll(".sidebar-nav .nav-link");
+  sidebarLinks.forEach((link) => {
+    link.addEventListener("click", () => {
+      sidebarLinks.forEach((l) => l.classList.remove("active"));
+      link.classList.add("active");
+    });
+  });
 
   // Scenario Dropdown
   const select = document.getElementById("scenario-dropdown");

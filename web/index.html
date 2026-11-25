@@ -16,29 +16,122 @@
   <div class="app-shell">
     
     <!-- ====================================================================
-         SECTION 1: THE PRISTINE LANDING PAGE (100% IDENTICAL TO REFERENCE IMAGE)
+         SECTION 1: THE PRISTINE LANDING PAGE (REAL HTML TYPOGRAPHY + 3D DIORAMA)
+         100% Faithful to Reference Design: The Chaos. Calmed.
+         Deploy Maestro CTA, 3D Cyber-Physical Diorama, and 4-Step Pipeline.
+         Zero Gemini watermark star, fully responsive vector typography.
          ==================================================================== -->
     <section class="landing-hero-view" id="landing-hero">
       
-      <!-- Centerpiece Canvas Stage (Exact 1024x764 proportion of user artwork) -->
+      <!-- Centerpiece Presentation Stage -->
       <div class="hero-canvas-container">
         
-        <!-- Base Artwork Plate (Exact render provided by user, cleaned and watermark-free) -->
-        <img src="assets/hero-maestro-full.jpg" alt="EventRescue Maestro Landing Page" class="hero-canvas-art" id="hero-main-art">
+        <!-- Base Artwork Plate: 2400x1792 Pristine 3D Diorama (Watermark-Free) -->
+        <img src="assets/diorama-artwork-clean.jpg" alt="EventRescue Maestro Cyber-Physical 3D Architecture" class="hero-canvas-art" id="hero-main-art">
 
-        <!-- Top Right Navigation & Operations Shortcut -->
-        <a href="#operations-dashboard" class="hero-ops-shortcut" id="btn-nav-ops">
-          <span>Operations Console</span>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-        </a>
+        <!-- Top Header Navigation -->
+        <header class="hero-header-bar">
+          <div class="hero-brand-group">
+            <span class="hero-brand-white">EventRescue</span>
+            <span class="hero-brand-maestro">Maestro</span>
+          </div>
 
-        <!-- Interactive Hotspot: Live Status: Active Pill -->
-        <div class="interactive-overlay overlay-status-pill" id="hero-status-pill" title="Live Status: Autonomous Crisis Command Active"></div>
+          <div class="hero-header-right">
+            <!-- Operations Shortcut -->
+            <a href="#operations-dashboard" class="hero-ops-shortcut" id="btn-nav-ops">
+              <span>Operations Console</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
 
-        <!-- Interactive Hotspot: Deploy Maestro Button -->
-        <button type="button" class="interactive-overlay overlay-deploy-btn" id="btn-deploy-maestro" title="Deploy Maestro Autonomous Crisis Command">
-          <span class="overlay-deploy-glow"></span>
-        </button>
+            <!-- Live Status Active Pill Badge -->
+            <div class="hero-status-pill" id="hero-status-pill" role="status" title="Live Status: Autonomous Crisis Command Active (Click to inspect)">
+              <span class="hero-status-label">Live Status: Active</span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Left Hero Content Block: Real Crisp HTML Typography -->
+        <div class="hero-content-block">
+          <h1 class="hero-headline">
+            <span class="hero-line chaos-text">The Chaos.</span>
+            <span class="hero-line calmed-text">Calmed.</span>
+          </h1>
+
+          <p class="hero-subtitle">
+            Automated crisis management for outdoor festivals and live events. Ingest. Plan. Human Sign-Off. Execute.
+          </p>
+
+          <div class="hero-cta-row">
+            <button type="button" class="btn-deploy-maestro" id="btn-deploy-maestro" title="Deploy Maestro Autonomous Crisis Command">
+              <span class="btn-deploy-text">Deploy Maestro</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </div>
+
+          <!-- Enterprise Trust Indicators -->
+          <div class="hero-trust-row">
+            <div class="trust-badge">
+              <span>SHA-256 Lock</span>
+            </div>
+            <div class="trust-badge">
+              <span>Human Sign-Off</span>
+            </div>
+            <div class="trust-badge">
+              <span>12 Safety Gates</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Telemetry Hotspots on 3D Diorama Elements (invisible at rest, info on hover) -->
+        <div class="diorama-pin pin-rain" style="left: 59.5%; top: 21%;" data-tooltip="Rain Alert: 65km/h wind gusts forecast during headliner window" data-target="sig-card-1" aria-label="Stage Rain Alert"></div>
+
+        <div class="diorama-pin pin-cables" style="left: 44%; top: 56%;" data-tooltip="Flooded Outlet: 32A power junction submerged at Pitch 03" data-target="sig-card-2" aria-label="Crisis Cables / Submerged Power"></div>
+
+        <div class="diorama-pin pin-gate" style="left: 42%; top: 62%;" data-tooltip="Gate Down: East Gate scanners 68% packet loss; offline mode" data-target="sig-card-3" aria-label="Gate Down Alert"></div>
+
+        <div class="diorama-pin pin-hub" style="left: 74.5%; top: 58%;" data-tooltip="Central Hub: Multi-agent telemetry consolidation & DAG planning" data-target="recovery-plan-card" aria-label="Central Hub"></div>
+
+        <div class="diorama-pin pin-sha" style="left: 76%; top: 38%;" data-tooltip="SHA-256 Cryptographic Shield: RFC 8785 canonical hash verification" data-target="decision-card" aria-label="SHA-256 Lock"></div>
+
+        <div class="diorama-pin pin-operator" style="left: 87.5%; top: 37%;" data-tooltip="Human Sign-Off: UiPath Action Center lead decision gate" data-target="decision-card" aria-label="Human Operator"></div>
+
+        <div class="diorama-pin pin-action" style="left: 83%; top: 68%;" data-tooltip="Action Chain: Topological wave execution order" data-target="recovery-plan-card" aria-label="Action Chain"></div>
+
+        <div class="diorama-pin pin-resolution" style="left: 77%; top: 80%;" data-tooltip="Resolution Paths: Dispatched physical logistics & attendee notifications" data-target="system-status-card" aria-label="Resolution Paths"></div>
+
+        <div class="diorama-pin pin-ambulances" style="left: 77%; top: 88%;" data-tooltip="Emergency Logistics: 2 ambulances & mobile medical tents standing by" data-target="system-status-card" aria-label="Emergency Logistics"></div>
+
+        <!-- Bottom Stepper Units: Organized 4-Stage Pipeline Bar -->
+        <nav class="hero-stepper-track" aria-label="Incident Lifecycle Pipeline">
+          <a href="#signal-cards" class="hero-stepper-step step-1" data-step="1" title="01. INGEST: Multi-source telemetry with prompt injection delimiters">
+            <div class="stepper-top">
+              <span class="stepper-idx">01.</span>
+              <span class="stepper-title">INGEST</span>
+            </div>
+            <span class="stepper-sub">Telemetry &amp; evidence</span>
+          </a>
+          <a href="#recovery-plan-card" class="hero-stepper-step step-2" data-step="2" title="02. PLAN: Deterministic capacity (450 > 200 block) & ADA accessibility gates">
+            <div class="stepper-top">
+              <span class="stepper-idx">02.</span>
+              <span class="stepper-title">PLAN</span>
+            </div>
+            <span class="stepper-sub">Safety-gated DAG</span>
+          </a>
+          <a href="#decision-card" class="hero-stepper-step step-3 active" data-step="3" title="03. APPROVE: UiPath Action Center human-in-the-loop sign-off with SHA-256 Lock">
+            <div class="stepper-top">
+              <span class="stepper-idx">03.</span>
+              <span class="stepper-title">APPROVE</span>
+            </div>
+            <span class="stepper-sub">Human sign-off</span>
+          </a>
+          <a href="#system-status-card" class="hero-stepper-step step-4" data-step="4" title="04. SOLVE: Topologically ordered execution waves with saga compensation">
+            <div class="stepper-top">
+              <span class="stepper-idx">04.</span>
+              <span class="stepper-title">SOLVE</span>
+            </div>
+            <span class="stepper-sub">Ordered execution</span>
+          </a>
+        </nav>
 
       </div>
 
@@ -87,7 +180,6 @@
           </button>
 
           <div class="live-badge" id="live-indicator-badge">
-            <span class="live-dot-pulse"></span>
             <span class="live-text" id="tele-sim-status">LIVE SIMULATION</span>
           </div>
 
@@ -282,16 +374,13 @@
               <div class="safety-checks-section">
                 <div class="checks-header">CHECKS &amp; INTEGRITY</div>
                 <div class="checks-pills-row" id="ac-checks-row">
-                  <div class="check-pill pill-pass">
-                    <span class="pill-dot dot-green"></span>
+                  <div class="check-pill pill-pass" id="check-capacity-pill">
                     <span>Capacity passed</span>
                   </div>
                   <div class="check-pill pill-warn" id="check-access-pill">
-                    <span class="pill-dot dot-amber"></span>
                     <span>Access review verified</span>
                   </div>
                   <div class="check-pill pill-neutral" id="check-hash-pill" title="Cryptographic SHA-256 payload lock">
-                    <span class="pill-dot dot-teal"></span>
                     <span id="ac-hash-status">SHA-256 Verified</span>
                   </div>
                 </div>
@@ -319,9 +408,12 @@
 
           <!-- Bottom System Status & Real-Time Audit Ledger -->
           <section class="card-box system-status-card" id="system-status-card">
-            <div class="system-status-left">
-              <h4 class="status-card-title">System status</h4>
-              <p class="status-card-sub">The plan is checked before anything is actioned</p>
+            <div class="system-status-header">
+              <div class="system-status-left">
+                <h4 class="status-card-title">System &amp; Safety Verification</h4>
+                <p class="status-card-sub">Pre-execution checks &amp; live audit trail before any action is dispatched</p>
+              </div>
+              <span class="system-status-badge">PRE-FLIGHT GATES</span>
             </div>
 
             <div class="status-indicators-group">
@@ -335,7 +427,7 @@
 
               <div class="status-col">
                 <div class="status-head">
-                  <span class="indicator-dot dot-green"></span>
+                  <span class="indicator-dot dot-amber"></span>
                   <strong>Rules checked</strong>
                 </div>
                 <span class="status-sub" id="stat-rules-text">1 review flagged</span>
@@ -343,29 +435,36 @@
 
               <div class="status-col">
                 <div class="status-head">
-                  <span class="indicator-dot dot-green"></span>
+                  <span class="indicator-dot dot-teal"></span>
                   <strong>Mock actions ready</strong>
                 </div>
                 <span class="status-sub" id="stat-actions-text">No messages sent</span>
               </div>
             </div>
 
-            <div class="activity-ticker-divider"></div>
-
             <div class="latest-activity-deck">
-              <div class="activity-label">LATEST ACTIVITY</div>
-              <div class="activity-item" id="latest-audit-item" aria-live="polite" role="status">
-                <span class="activity-dot"></span>
-                <span class="activity-time" id="latest-audit-time">14:07</span>
-                <span class="activity-msg" id="latest-audit-msg">· Recovery options generated</span>
+              <div class="activity-deck-left">
+                <span class="activity-label">LATEST ACTIVITY</span>
+                <div class="activity-item" id="latest-audit-item" aria-live="polite" role="status">
+                  <span class="activity-dot"></span>
+                  <span class="activity-time" id="latest-audit-time">14:07</span>
+                  <span class="activity-msg" id="latest-audit-msg">· Recovery options generated</span>
+                </div>
               </div>
+              <a href="#landing-hero" class="footer-top-link" title="Return to Hero Overview">
+                <span>Back to Overview ↑</span>
+              </a>
             </div>
           </section>
 
           <!-- Footer -->
           <footer class="app-footer">
             <span class="footer-left">EventRescue Maestro · Human-approved autonomous coordination for live events.</span>
-            <span class="footer-right">DEMO ENVIRONMENT · UiPath Maestro Challenge</span>
+            <div class="footer-right-group">
+              <a href="#operations-dashboard" class="footer-nav-link">Operations Top</a>
+              <span class="footer-sep">·</span>
+              <span class="footer-right">DEMO ENVIRONMENT · UiPath Maestro Challenge</span>
+            </div>
           </footer>
 
         </main>
