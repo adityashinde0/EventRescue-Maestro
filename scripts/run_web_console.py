@@ -21,6 +21,36 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 WEB_DIR = ROOT_DIR / "web"
 
 
+class SecurityHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
+    """SimpleHTTPRequestHandler with hardened security headers and safe method enforcement."""
+
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; "
+            "img-src 'self' data: https:; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com; "
+            "script-src 'self'; "
+            "connect-src 'self'; "
+            "frame-ancestors 'none';"
+        )
+        super().end_headers()
+
+    def do_POST(self):
+        self.send_error(405, "Method Not Allowed")
+
+    def do_PUT(self):
+        self.send_error(405, "Method Not Allowed")
+
+    def do_DELETE(self):
+        self.send_error(405, "Method Not Allowed")
+
+
 def find_bindable_server(preferred_ports=(8000, 8080, 8081, 8888, 3000, 5000), host="127.0.0.1", handler=None):
     """
     Finds the first port that can actually be bound without PermissionError or AddressAlreadyInUse.
@@ -64,7 +94,7 @@ def main():
         print(f"[-] Error: Web directory not found at {WEB_DIR}", file=sys.stderr, flush=True)
         sys.exit(1)
 
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(WEB_DIR))
+    handler = functools.partial(SecurityHTTPRequestHandler, directory=str(WEB_DIR))
 
     if args.port:
         preferred = (args.port,)

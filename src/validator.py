@@ -45,6 +45,19 @@ class Validator:
         self._validators: Dict[str, Draft202012Validator] = {}
         self._load_schemas()
 
+    @staticmethod
+    def _parse_iso_utc(dt_str: Optional[str]) -> Optional[datetime.datetime]:
+        """Safely parse ISO datetime string and normalize to timezone-aware UTC."""
+        if not dt_str or not isinstance(dt_str, str):
+            return None
+        try:
+            dt = datetime.datetime.fromisoformat(dt_str)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=datetime.timezone.utc)
+            return dt
+        except Exception:
+            return None
+
     def _load_schemas(self):
         for s_file in self.schemas_dir.glob("*.json"):
             with open(s_file, "r", encoding="utf-8") as f:
@@ -114,10 +127,14 @@ class Validator:
         adj: Dict[str, List[str]] = {}
         all_ids: Set[str] = set()
 
+        seen_ids: Set[str] = set()
         for act in actions:
             act_id = act.get("action_id")
             if not act_id:
                 return False, "Action missing action_id"
+            if act_id in seen_ids:
+                return False, f"Duplicate action_id '{act_id}' found in recovery actions"
+            seen_ids.add(act_id)
             all_ids.add(act_id)
             adj[act_id] = act.get("depends_on", [])
 
@@ -209,26 +226,27 @@ class Validator:
             if sched_id in schedule_items:
                 target_slot = schedule_items[sched_id]
                 try:
-                    slot_start = datetime.datetime.fromisoformat(target_slot.get("start_at", ""))
-                    slot_end = datetime.datetime.fromisoformat(target_slot.get("end_at", ""))
+                    slot_start = self._parse_iso_utc(target_slot.get("start_at", ""))
+                    slot_end = self._parse_iso_utc(target_slot.get("end_at", ""))
                     cumulative_audience = audience
 
-                    for other_sid, other_slot in schedule_items.items():
-                        if other_sid == sched_id:
-                            continue
-                        if other_slot.get("zone_id") == to_zone_id:
-                            o_start = datetime.datetime.fromisoformat(other_slot.get("start_at", ""))
-                            o_end = datetime.datetime.fromisoformat(other_slot.get("end_at", ""))
-                            # Intersecting intervals
-                            if slot_start < o_end and slot_end > o_start:
-                                cumulative_audience += other_slot.get("audience_estimate", 0)
+                    if slot_start and slot_end:
+                        for other_sid, other_slot in schedule_items.items():
+                            if other_sid == sched_id:
+                                continue
+                            if other_slot.get("zone_id") == to_zone_id:
+                                o_start = self._parse_iso_utc(other_slot.get("start_at", ""))
+                                o_end = self._parse_iso_utc(other_slot.get("end_at", ""))
+                                # Intersecting intervals: slot_start < o_end and slot_end > o_start
+                                if o_start and o_end and slot_start < o_end and slot_end > o_start:
+                                    cumulative_audience += other_slot.get("audience_estimate", 0)
 
-                    if cumulative_audience > zone_capacity:
-                        return (
-                            False,
-                            "CUMULATIVE_CAPACITY_EXCEEDED",
-                            f"{to_zone_id} cumulative concurrent audience ({cumulative_audience}) exceeds maximum capacity ({zone_capacity}).",
-                        )
+                        if cumulative_audience > zone_capacity:
+                            return (
+                                False,
+                                "CUMULATIVE_CAPACITY_EXCEEDED",
+                                f"{to_zone_id} cumulative concurrent audience ({cumulative_audience}) exceeds maximum capacity ({zone_capacity}).",
+                            )
                 except Exception:
                     pass
 

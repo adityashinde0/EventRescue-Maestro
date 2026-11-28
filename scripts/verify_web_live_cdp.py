@@ -18,11 +18,7 @@ def test_web_endpoints():
         ("/index.html", 200, "text/html"),
         ("/styles.css", 200, "text/css"),
         ("/app.js", 200, "application/javascript"),
-        ("/assets/hero-maestro-full.jpg", 200, "image/jpeg"),
-        ("/assets/sha256-shield.jpg", 200, "image/jpeg"),
-        ("/assets/crisis-diorama.jpg", 200, "image/jpeg"),
-        ("/assets/verified-hero.png", 200, "image/png"),
-        ("/assets/verified-dashboard.png", 200, "image/png"),
+        ("/assets/diorama-artwork-clean.jpg", 200, "image/jpeg"),
     ]
 
     for path, expected_status, content_type_part in endpoints:

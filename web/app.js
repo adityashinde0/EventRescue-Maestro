@@ -472,10 +472,108 @@ let activeKey = "E-01";
 let isSimulating = false;
 let simulationToken = 0;
 let toastTimer = null;
+const DEFAULT_MODAL_PLAN = {
+  zone: "ZONE-HALL-A",
+  count: "450",
+  checkinMode: "OFFLINE_CACHED_QR"
+};
+const scenarioPlanEdits = {};
 
 // ============================================================================
 // 2. DOM POPULATION & RENDERING
 // ============================================================================
+
+// Web Audio Tactile Telemetry Feedback Synthesizer
+let audioCtx = null;
+let soundEnabled = true;
+
+function getAudioContext() {
+  if (typeof navigator !== "undefined" && navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+    return null;
+  }
+  if (!audioCtx && typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext)) {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioCtor();
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+const soundFX = {
+  blip() {
+    if (!soundEnabled) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      gain.gain.setValueAtTime(0.04, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.05);
+    } catch (_) {}
+  },
+  step() {
+    if (!soundEnabled) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(1150, ctx.currentTime);
+      gain.gain.setValueAtTime(0.05, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.04);
+    } catch (_) {}
+  },
+  success() {
+    if (!soundEnabled) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const notes = [587.33, 880];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.08);
+        gain.gain.setValueAtTime(0.05, ctx.currentTime + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.08 + 0.12);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.08);
+        osc.stop(ctx.currentTime + idx * 0.08 + 0.12);
+      });
+    } catch (_) {}
+  },
+  warning() {
+    if (!soundEnabled) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(220, ctx.currentTime);
+      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.14);
+    } catch (_) {}
+  }
+};
 
 /**
  * Evaluates deterministic safety and integrity blockers for a scenario decision.
@@ -504,7 +602,10 @@ function evaluatePlanConstraints(zone, relocateCount) {
 function updateCheckPill(pillEl, passed, passLabel, failLabel) {
   if (!pillEl) return;
   pillEl.className = passed ? "check-pill pill-pass" : "check-pill pill-warn";
-  pillEl.textContent = passed ? passLabel : failLabel;
+  const iconSvg = passed
+    ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+    : `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+  pillEl.innerHTML = `${iconSvg}<span>${escapeHtml(passed ? passLabel : failLabel)}</span>`;
 }
 
 function setIndicatorDotClass(dotEl, dotClass) {
@@ -542,6 +643,21 @@ function updateReviewBadge(stateText) {
   reviewPill.append(dot, text);
 }
 
+function updateResponseStatePill(stateText) {
+  const pillEl = document.getElementById("tele-response-state");
+  if (!pillEl) return;
+  const lower = (stateText || "").toLowerCase();
+  let stateClass = "status-pill-active";
+  if (lower.includes("approved") || lower.includes("resolved") || lower.includes("recovered") || lower.includes("neutralized") || lower.includes("deduplicated")) {
+    stateClass = "status-pill-success";
+  } else if (lower.includes("blocked") || lower.includes("revoked")) {
+    stateClass = "status-pill-blocked";
+  } else if (lower.includes("escalated") || lower.includes("warning")) {
+    stateClass = "status-pill-warning";
+  }
+  pillEl.className = `status-pill ${stateClass}`;
+}
+
 function updateSystemStatusDots(data, blockers) {
   const evText = (data.systemStatus.evText || "").toLowerCase();
   const rulesText = (data.systemStatus.rulesText || "").toLowerCase();
@@ -565,7 +681,7 @@ function updateSystemStatusDots(data, blockers) {
   );
 }
 
-function renderScenario(key) {
+function renderScenario(key, options = {}) {
   const data = SCENARIOS[key];
   if (!data) return;
 
@@ -573,10 +689,14 @@ function renderScenario(key) {
   simulationToken += 1;
   isSimulating = false;
   activeKey = key;
+  if (!options.silent) {
+    soundFX.blip();
+  }
 
   // Header & Status
   document.getElementById("tele-case-id").textContent = data.caseId;
   document.getElementById("tele-state").textContent = data.state;
+  updateResponseStatePill(data.state);
   document.getElementById("sub-id-badge").textContent = data.subId;
   document.getElementById("inc-badge-cat").textContent = data.statusBadge;
   document.getElementById("inc-headline").textContent = data.headline;
@@ -586,9 +706,11 @@ function renderScenario(key) {
   // Signals
   data.signals.forEach((sig, idx) => {
     const num = idx + 1;
+    const tagEl = document.getElementById(`sig-tag-${num}`);
     const titleEl = document.getElementById(`sig-title-${num}`);
     const textEl = document.getElementById(`sig-text-${num}`);
     const sevEl = document.getElementById(`sig-sev-${num}`);
+    if (tagEl) tagEl.textContent = sig.tag;
     if (titleEl && textEl && sevEl) {
       titleEl.textContent = sig.title;
       textEl.textContent = sig.text;
@@ -621,10 +743,13 @@ function renderScenario(key) {
   );
 
   const hashPill = document.getElementById("check-hash-pill");
-  const hashStatus = document.getElementById("ac-hash-status");
-  if (hashPill && hashStatus) {
-    hashPill.className = data.decision.hashVerified ? "check-pill pill-pass" : "check-pill pill-warn";
-    hashStatus.textContent = data.decision.hashVerified ? "SHA-256 Verified" : "Hash Mismatch / Lock";
+  if (hashPill) {
+    const isVerified = Boolean(data.decision.hashVerified);
+    hashPill.className = isVerified ? "check-pill pill-pass" : "check-pill pill-warn";
+    const shieldSvg = isVerified
+      ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`
+      : `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+    hashPill.innerHTML = `${shieldSvg}<span id="ac-hash-status">${isVerified ? "SHA-256 Verified" : "Hash Mismatch / Lock"}</span>`;
   }
 
   updateReviewBadge(data.state);
@@ -644,10 +769,19 @@ function renderScenario(key) {
   document.getElementById("latest-audit-msg").textContent = ` ${data.systemStatus.auditMsg}`;
   updateSystemStatusDots(data, blockers);
 
-  // Sync Dropdown & Simulation Label
+  // Sync Dropdown & Simulation Controls
   const select = document.getElementById("scenario-dropdown");
   if (select && select.value !== key) {
     select.value = key;
+  }
+  const btnPlay = document.getElementById("btn-playback-run");
+  if (btnPlay) {
+    btnPlay.classList.remove("is-simulating");
+    btnPlay.disabled = false;
+  }
+  const btnPlayLabel = document.getElementById("btn-playback-label");
+  if (btnPlayLabel) {
+    btnPlayLabel.textContent = "SIMULATE RECOVERY";
   }
   const simLabel = document.getElementById("tele-sim-status");
   if (simLabel) simLabel.textContent = "LIVE SIMULATION";
@@ -655,31 +789,37 @@ function renderScenario(key) {
 
 function renderTimeline(steps) {
   const container = document.getElementById("timeline-container");
+  if (!container) return;
   container.innerHTML = "";
 
   steps.forEach(s => {
     const row = document.createElement("div");
     row.className = `timeline-step ${s.highlight ? 'step-highlight' : ''}`;
-    row.id = `step-row-${s.step}`;
+    row.id = `step-row-${escapeHtml(String(s.step))}`;
 
     let markerHtml = "";
     if (s.marker === "completed") {
-      markerHtml = `<div class="step-marker marker-completed"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3BB385" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>`;
+      markerHtml = `<div class="step-marker marker-completed" title="Completed"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>`;
     } else if (s.marker === "review") {
-      markerHtml = `<div class="step-marker marker-review">!</div>`;
+      markerHtml = `<div class="step-marker marker-review" title="Needs Review"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>`;
+    } else if (s.marker === "failed") {
+      markerHtml = `<div class="step-marker marker-failed" title="Failed / Blocked"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div>`;
+    } else if (s.marker === "hold") {
+      markerHtml = `<div class="step-marker marker-hold" title="On Hold"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>`;
     } else {
-      markerHtml = `<div class="step-marker">${s.step}</div>`;
+      markerHtml = `<div class="step-marker marker-ready" title="Step ${escapeHtml(String(s.step))}"><span class="step-num">${escapeHtml(String(s.step))}</span></div>`;
     }
 
+    const safeBadgeClass = String(s.badgeClass || '').replace(/[^a-zA-Z0-9_\-\s]/g, '');
     const tierHtml = s.tier ? `<span class="tier-badge">${escapeHtml(s.tier)}</span>` : "";
 
     row.innerHTML = `
       ${markerHtml}
       <div class="step-text-block">
-        <div class="step-name">${tierHtml}${escapeHtml(s.title)}</div>
+        <div class="step-name">${tierHtml}<span>${escapeHtml(s.title)}</span></div>
         <div class="step-desc">${escapeHtml(s.desc)}</div>
       </div>
-      <div class="step-badge ${s.badgeClass}">${escapeHtml(s.status)}</div>
+      <div class="step-badge ${safeBadgeClass}">${escapeHtml(s.status)}</div>
     `;
     container.appendChild(row);
   });
@@ -695,11 +835,14 @@ async function runPlaybackSimulation() {
   const runToken = ++simulationToken;
 
   const btn = document.getElementById("btn-playback-run");
+  const btnLabel = document.getElementById("btn-playback-label");
   const simLabel = document.getElementById("tele-sim-status");
-  const origText = btn ? btn.innerHTML : "";
   if (btn) {
-    btn.textContent = "SIMULATING...";
+    btn.classList.add("is-simulating");
     btn.disabled = true;
+  }
+  if (btnLabel) {
+    btnLabel.textContent = "SIMULATING...";
   }
   if (simLabel) simLabel.textContent = "SIMULATING";
 
@@ -716,6 +859,7 @@ async function runPlaybackSimulation() {
       const row = document.getElementById(`step-row-${step.step}`);
       if (row) {
         row.classList.add("step-highlight");
+        soundFX.step();
         const badge = row.querySelector(".step-badge");
         if (badge) {
           badge.textContent = "IN PROGRESS";
@@ -753,17 +897,22 @@ async function runPlaybackSimulation() {
       data.timeline.some(t => t.status === "FAILED" || t.status === "BLOCKED");
 
     if (blocked) {
+      soundFX.warning();
       showToast("Deterministic gate blocked hazardous dispatch as expected.", "warning");
     } else {
+      soundFX.success();
       showToast("Recovery simulation completed successfully.", "success");
     }
   } finally {
-    if (btn) {
-      btn.innerHTML = origText;
-      btn.disabled = false;
-    }
-    if (simLabel) simLabel.textContent = "LIVE SIMULATION";
     if (runToken === simulationToken) {
+      if (btnLabel) {
+        btnLabel.textContent = "SIMULATE RECOVERY";
+      }
+      if (btn) {
+        btn.classList.remove("is-simulating");
+        btn.disabled = false;
+      }
+      if (simLabel) simLabel.textContent = "LIVE SIMULATION";
       isSimulating = false;
     }
   }
@@ -773,9 +922,13 @@ async function runPlaybackSimulation() {
 // 4. EVENT LISTENERS & ACTION CENTER DECISIONS
 // ============================================================================
 
+function prefersReducedMotion() {
+  return typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 function scrollAndHighlight(el, block = "start") {
   if (!el) return;
-  el.scrollIntoView({ behavior: "smooth", block });
+  el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block });
   el.classList.remove("target-highlight-flash");
   void el.offsetWidth;
   el.classList.add("target-highlight-flash");
@@ -823,7 +976,7 @@ function setupEventListeners() {
     btnDeploy.addEventListener("click", (e) => {
       e.preventDefault();
       const target = document.getElementById("operations-dashboard");
-      if (target) target.scrollIntoView({ behavior: "smooth" });
+      if (target) target.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
       showToast("Deploying Maestro: Autonomous Crisis Command initialized.", "info");
       setTimeout(() => {
         runPlaybackSimulation();
@@ -912,6 +1065,25 @@ function setupEventListeners() {
     });
   }
 
+  // Sound FX Toggle
+  const btnSound = document.getElementById("btn-sound-toggle");
+  if (btnSound) {
+    btnSound.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      const textEl = document.getElementById("sound-toggle-text");
+      if (textEl) {
+        textEl.textContent = soundEnabled ? "Sound: Tactile FX" : "Sound: Muted";
+      }
+      btnSound.classList.toggle("sound-active", soundEnabled);
+      if (soundEnabled) {
+        soundFX.blip();
+        showToast("Tactile Audio FX: Enabled", "info");
+      } else {
+        showToast("Tactile Audio FX: Muted", "info");
+      }
+    });
+  }
+
   // Simulate Button
   const btnSim = document.getElementById("btn-playback-run");
   if (btnSim) {
@@ -927,6 +1099,7 @@ function setupEventListeners() {
 
       const blockers = getGateBlockers(data);
       if (blockers.length > 0) {
+        soundFX.warning();
         scrollAndHighlight(document.getElementById("ac-checks-row"), "center");
         showToast(
           `Approval blocked (${blockers.join(", ")}). Use Edit plan to resolve constraints first.`,
@@ -935,8 +1108,10 @@ function setupEventListeners() {
         return;
       }
 
+      soundFX.success();
       data.state = "Plan approved & actions dispatched";
       document.getElementById("tele-state").textContent = data.state;
+      updateResponseStatePill(data.state);
       updateReviewBadge(data.state);
       showToast("Plan approved. SHA-256 hash verified and actions dispatched to mock adapters.", "success");
     });
@@ -952,9 +1127,16 @@ function setupEventListeners() {
   if (btnEdit && modal) {
     btnEdit.addEventListener("click", () => {
       const data = SCENARIOS[activeKey];
-      if (data) {
-        const rationaleInput = document.getElementById("edit-rationale");
-        if (rationaleInput) rationaleInput.value = data.decision.rationale;
+      const savedEdit = scenarioPlanEdits[activeKey] || DEFAULT_MODAL_PLAN;
+      const zoneSelect = document.getElementById("edit-target-zone");
+      const countInput = document.getElementById("edit-relocate-count");
+      const checkinSelect = document.getElementById("edit-checkin-mode");
+      const rationaleInput = document.getElementById("edit-rationale");
+      if (zoneSelect) zoneSelect.value = savedEdit.zone;
+      if (countInput) countInput.value = savedEdit.count;
+      if (checkinSelect) checkinSelect.value = savedEdit.checkinMode;
+      if (data && rationaleInput) {
+        rationaleInput.value = data.decision.rationale;
       }
       modal.showModal();
     });
@@ -975,6 +1157,12 @@ function setupEventListeners() {
       const count = parseInt(document.getElementById("edit-relocate-count").value, 10);
       const checkinMode = document.getElementById("edit-checkin-mode").value;
       const rationale = document.getElementById("edit-rationale").value;
+
+      scenarioPlanEdits[activeKey] = {
+        zone,
+        count: String(count),
+        checkinMode
+      };
 
       const constraints = evaluatePlanConstraints(zone, count);
       const payloadStr = JSON.stringify({
@@ -1017,9 +1205,11 @@ function setupEventListeners() {
   const btnEscalate = document.getElementById("cta-escalate");
   if (btnEscalate) {
     btnEscalate.addEventListener("click", () => {
+      soundFX.warning();
       const data = SCENARIOS[activeKey];
       if (data) data.state = "Escalated to Safety Director";
       document.getElementById("tele-state").textContent = "Escalated to Safety Director";
+      updateResponseStatePill("Escalated to Safety Director");
       updateReviewBadge("Escalated");
       showToast("Case escalated to Safety Director. Zero unapproved actions dispatched.", "warning");
     });
@@ -1143,7 +1333,8 @@ function showToast(msg, type = "info") {
 }
 
 function escapeHtml(str) {
-  if (typeof str !== "string") return str;
+  if (str === null || str === undefined) return "";
+  if (typeof str !== "string") str = String(str);
   return str
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -1162,6 +1353,6 @@ function sleep(ms) {
 
 document.addEventListener("DOMContentLoaded", () => {
   setupEventListeners();
-  renderScenario("E-01");
+  renderScenario("E-01", { silent: true });
   startLiveClock();
 });

@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self';">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>EventRescue Maestro — The Chaos. Calmed.</title>
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -175,11 +177,12 @@
 
         <div class="ops-bar-right">
           <button type="button" class="btn-run-sim" id="btn-playback-run">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            <span>SIMULATE RECOVERY</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span id="btn-playback-label">SIMULATE RECOVERY</span>
           </button>
 
           <div class="live-badge" id="live-indicator-badge">
+            <span class="live-pulse-dot"></span>
             <span class="live-text" id="tele-sim-status">LIVE SIMULATION</span>
           </div>
 
@@ -197,24 +200,29 @@
             <div class="section-title">WORKSPACE</div>
             <nav class="sidebar-nav">
               <a href="#operations-dashboard" class="nav-link active">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
                 <span>Overview</span>
+                <span class="nav-kbd">1</span>
               </a>
               <a href="#incident-banner" class="nav-link">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                 <span>Incidents</span>
+                <span class="nav-badge-alert">1 ACT</span>
               </a>
               <a href="#recovery-plan-card" class="nav-link">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
                 <span>Event plan</span>
+                <span class="nav-kbd">3</span>
               </a>
               <a href="#signal-cards" class="nav-link">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                 <span>Vendors</span>
+                <span class="nav-badge-neutral">42 OK</span>
               </a>
               <a href="#system-status-card" class="nav-link">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
                 <span>Activity</span>
+                <span class="nav-badge-pulse"><span class="pulse-mini-dot"></span>LIVE</span>
               </a>
             </nav>
           </div>
@@ -225,22 +233,54 @@
             <div class="section-title">TODAY'S EVENT</div>
             <div class="event-meta-card">
               <div class="event-title-row">
-                <span class="event-dot"></span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E05D38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                 <span class="event-name" id="tele-event">Riverside Community Festival</span>
               </div>
-              <div class="event-sub">21 Nov · Riverside Park</div>
+              <div class="event-sub">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>21 Nov · Riverside Park</span>
+              </div>
+              <div class="event-telemetry-bar">
+                <div class="telemetry-bar-info">
+                  <span>Crowd Density</span>
+                  <strong id="sidebar-crowd-density">450 / 500 (90%)</strong>
+                </div>
+                <div class="telemetry-track"><div class="telemetry-fill" style="width: 90%;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sidebar-section">
+            <div class="section-title">ENGINE HEALTH</div>
+            <div class="sidebar-health-list">
+              <div class="health-item">
+                <span class="health-key"><span class="health-dot dot-green"></span><span>Mesh Link</span></span>
+                <span class="health-val mono">99.8% (12ms)</span>
+              </div>
+              <div class="health-item">
+                <span class="health-key"><span class="health-dot dot-green"></span><span>Safety Gates</span></span>
+                <span class="health-val mono">12 Active</span>
+              </div>
+              <div class="health-item">
+                <span class="health-key"><span class="health-dot dot-teal"></span><span>SHA-256 Lock</span></span>
+                <span class="health-val mono">Armed</span>
+              </div>
             </div>
           </div>
 
           <div class="sidebar-footer">
+            <button type="button" class="btn-sound-toggle" id="btn-sound-toggle" title="Toggle tactile audio telemetry">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <span id="sound-toggle-text">Sound: Tactile FX</span>
+            </button>
             <button type="button" class="help-card" id="btn-export-artifact">
-              <div class="help-icon">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              </div>
-              <div class="help-text">
+              <span class="help-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </span>
+              <span class="help-text">
                 <strong>Export Incident Report</strong>
                 <span>Download post-mortem .md</span>
-              </div>
+              </span>
             </button>
           </div>
         </aside>
@@ -256,10 +296,13 @@
             </div>
             <div class="page-status-cluster">
               <div class="status-pill status-pill-active" id="tele-response-state">
-                <span class="status-dot"></span>
+                <span class="status-pulse-dot"></span>
                 <span id="tele-state">Response in progress</span>
               </div>
-              <span class="last-updated" id="tele-clock">Updated just now</span>
+              <div class="last-updated">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span id="tele-clock">Updated just now</span>
+              </div>
             </div>
           </div>
 
@@ -267,18 +310,27 @@
           <section class="incident-banner" id="incident-banner">
             <div class="incident-stripe"></div>
             <div class="incident-alert-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#DC4C58" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#DC4C58" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
             </div>
             <div class="incident-details">
               <div class="incident-badge-row">
                 <span class="alert-type-badge" id="inc-badge-cat">ACTIVE INCIDENT · HIGH PRIORITY</span>
                 <span class="sub-id-pill" id="sub-id-badge">SUB-2026-001</span>
+                <span class="telemetry-chip chip-threat">CRIT 8.4/10</span>
+                <span class="telemetry-chip chip-sla" id="inc-sla-pill">SLA 15m ARMED</span>
               </div>
               <h2 class="incident-heading" id="inc-headline">Weather disruption · Outdoor stage</h2>
               <p class="incident-description" id="inc-desc">Heavy rain and 65km/h wind gusts forecast during main performance window. Food truck pitch flooded and East Gate mesh Wi-Fi lagging.</p>
             </div>
             <div class="forecast-box">
-              <div class="forecast-label">FORECAST WINDOW</div>
+              <div class="forecast-label">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>FORECAST WINDOW</span>
+              </div>
               <div class="forecast-time" id="inc-forecast-window">14:00 – 16:30</div>
               <div class="forecast-bar-track">
                 <div class="forecast-bar-fill"></div>
@@ -293,9 +345,17 @@
             <div class="signal-card" id="sig-card-1">
               <div class="signal-card-head">
                 <div class="signal-icon icon-coral">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#DC4C58" stroke-width="2" stroke-linecap="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/>
+                    <line x1="8" y1="19" x2="6" y2="23"/>
+                    <line x1="12" y1="19" x2="10" y2="23"/>
+                    <line x1="16" y1="19" x2="14" y2="23"/>
+                  </svg>
                 </div>
-                <span class="signal-tag">WEATHER ALERT</span>
+                <div class="signal-head-meta">
+                  <span class="signal-tag" id="sig-tag-1">WEATHER ALERT</span>
+                  <span class="stream-pill">RADAR // N3</span>
+                </div>
                 <span class="sev-pill sev-high" id="sig-sev-1">HIGH</span>
               </div>
               <div class="signal-title" id="sig-title-1">Outdoor stage at risk</div>
@@ -306,9 +366,17 @@
             <div class="signal-card" id="sig-card-2">
               <div class="signal-card-head">
                 <div class="signal-icon icon-amber">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D99B26" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 3h18l-2 9H5L3 3z"/>
+                    <path d="M4 12v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9"/>
+                    <path d="M10 12v6"/>
+                    <path d="M14 12v6"/>
+                  </svg>
                 </div>
-                <span class="signal-tag">VENDOR UPDATE</span>
+                <div class="signal-head-meta">
+                  <span class="signal-tag" id="sig-tag-2">VENDOR UPDATE</span>
+                  <span class="stream-pill">GRID // P03</span>
+                </div>
                 <span class="sev-pill sev-med" id="sig-sev-2">MEDIUM</span>
               </div>
               <div class="signal-title" id="sig-title-2">Vendor pitch unavailable</div>
@@ -319,9 +387,17 @@
             <div class="signal-card" id="sig-card-3">
               <div class="signal-card-head">
                 <div class="signal-icon icon-blue">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64A8D1" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+                    <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+                    <line x1="12" y1="20" x2="12.01" y2="20"/>
+                  </svg>
                 </div>
-                <span class="signal-tag">CHECK-IN SYSTEM</span>
+                <div class="signal-head-meta">
+                  <span class="signal-tag" id="sig-tag-3">CHECK-IN SYSTEM</span>
+                  <span class="stream-pill">INGRESS // AP3</span>
+                </div>
                 <span class="sev-pill sev-med" id="sig-sev-3">MEDIUM</span>
               </div>
               <div class="signal-title" id="sig-title-3">Connectivity unstable</div>
@@ -353,6 +429,7 @@
               <div class="card-box-header">
                 <div>
                   <h3 class="card-box-title">Event lead decision</h3>
+                  <p class="card-box-sub">UiPath Action Center · Incident Commander Sign-off</p>
                 </div>
                 <span class="review-status-pill" id="ac-review-tag">
                   <span class="dot-amber"></span>
@@ -375,12 +452,15 @@
                 <div class="checks-header">CHECKS &amp; INTEGRITY</div>
                 <div class="checks-pills-row" id="ac-checks-row">
                   <div class="check-pill pill-pass" id="check-capacity-pill">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                     <span>Capacity passed</span>
                   </div>
                   <div class="check-pill pill-warn" id="check-access-pill">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                     <span>Access review verified</span>
                   </div>
                   <div class="check-pill pill-neutral" id="check-hash-pill" title="Cryptographic SHA-256 payload lock">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
                     <span id="ac-hash-status">SHA-256 Verified</span>
                   </div>
                 </div>
@@ -393,12 +473,15 @@
               <!-- Action Center Buttons -->
               <div class="decision-buttons-row">
                 <button type="button" class="btn-decision-primary" id="cta-approve">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                   <span>Approve plan</span>
                 </button>
                 <button type="button" class="btn-decision-secondary" id="cta-edit">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                   <span>Edit plan</span>
                 </button>
                 <button type="button" class="btn-decision-tertiary" id="cta-escalate">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                   <span>Request info</span>
                 </button>
               </div>

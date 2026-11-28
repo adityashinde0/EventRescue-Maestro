@@ -6,6 +6,8 @@ Coordinates state transitions, enrichment, validation, approval, and execution.
 import datetime
 import json
 from pathlib import Path
+import re
+import threading
 from typing import Any, Dict, List, Optional, Tuple
 import uuid
 
@@ -52,6 +54,7 @@ class CaseManager:
         self.lock_manager = ResourceLockManager()
         self.cases: Dict[str, Case] = {}
         self._dedup_map: Dict[str, str] = {}  # Maps submission_id -> case_id
+        self._lock = threading.Lock()
 
     def ingest_incident(self, submission: Dict[str, Any]) -> Tuple[bool, Optional[Case], Optional[str]]:
         """
@@ -59,21 +62,22 @@ class CaseManager:
         Includes deduplication check (E-11).
         """
         sub_id = submission.get("submission_id")
-        if sub_id in self._dedup_map:
-            existing_case_id = self._dedup_map[sub_id]
-            return True, self.cases[existing_case_id], f"Duplicate submission detected. Linked to existing {existing_case_id}"
+        with self._lock:
+            if sub_id in self._dedup_map:
+                existing_case_id = self._dedup_map[sub_id]
+                return True, self.cases[existing_case_id], f"Duplicate submission detected. Linked to existing {existing_case_id}"
 
-        # Validate schema
-        valid, err = self.validator.validate_schema(submission, "incident-submission.schema.json")
-        if not valid:
-            return False, None, err
+            # Validate schema
+            valid, err = self.validator.validate_schema(submission, "incident-submission.schema.json")
+            if not valid:
+                return False, None, err
 
-        case_id = f"CASE-{submission.get('event_id', 'EVT')[4:]}-{uuid.uuid4().hex[:6].upper()}"
-        corr_id = f"CORR-{uuid.uuid4().hex[:10].upper()}"
-        case = Case(case_id, corr_id, submission)
-        self.cases[case_id] = case
-        if sub_id:
-            self._dedup_map[sub_id] = case_id
+            case_id = f"CASE-{submission.get('event_id', 'EVT')[4:]}-{uuid.uuid4().hex[:6].upper()}"
+            corr_id = f"CORR-{uuid.uuid4().hex[:10].upper()}"
+            case = Case(case_id, corr_id, submission)
+            self.cases[case_id] = case
+            if sub_id:
+                self._dedup_map[sub_id] = case_id
 
         case.audit_logger.log(
             event_type="CASE_CREATED",
@@ -148,18 +152,19 @@ class CaseManager:
                 eff_ref_time = None
 
         for eref in case.submission.get("evidence_refs", []):
-            efile = evidence_dir / f"{eref}.json"
-            if efile.exists():
-                with open(efile, "r", encoding="utf-8") as f:
-                    edata = json.load(f)
-                    case.evidence_records[eref] = edata
-                    is_fresh, msg = self.validator.check_evidence_freshness(
-                        edata, max_age_hours=max_evidence_age_hours, reference_time=eff_ref_time
-                    )
-                    if not is_fresh:
-                        stale_list.append(eref)
-            else:
+            safe_eref = Path(eref).name
+            efile = (evidence_dir / f"{safe_eref}.json").resolve()
+            if not efile.is_relative_to(evidence_dir.resolve()) or not efile.exists():
                 return False, f"Evidence file not found: {eref}"
+
+            with open(efile, "r", encoding="utf-8") as f:
+                edata = json.load(f)
+                case.evidence_records[eref] = edata
+                is_fresh, msg = self.validator.check_evidence_freshness(
+                    edata, max_age_hours=max_evidence_age_hours, reference_time=eff_ref_time
+                )
+                if not is_fresh:
+                    stale_list.append(eref)
 
         case.stale_evidence = stale_list
         case.state = "Validated"
@@ -632,9 +637,13 @@ class CaseManager:
 
     def export_post_mortem_artifact(self, case: Case, target_dir: Optional[Path] = None) -> Path:
         """Generate and save the formal post-mortem incident report."""
-        reports_dir = target_dir or (Path(__file__).resolve().parent.parent / "reports")
+        reports_dir = (target_dir or (Path(__file__).resolve().parent.parent / "reports")).resolve()
         reports_dir.mkdir(parents=True, exist_ok=True)
-        report_path = reports_dir / f"POST_MORTEM_{case.case_id}.md"
+        # Sanitize case_id to prevent directory traversal
+        safe_case_id = re.sub(r"[^A-Za-z0-9_\-]", "_", case.case_id)
+        report_path = (reports_dir / f"POST_MORTEM_{safe_case_id}.md").resolve()
+        if not report_path.is_relative_to(reports_dir):
+            raise ValueError(f"Path traversal detected in case_id: {case.case_id}")
 
         content = IncidentReportGenerator.render_post_mortem_report(case)
         with open(report_path, "w", encoding="utf-8") as f:

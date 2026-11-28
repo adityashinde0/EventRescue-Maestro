@@ -6,17 +6,18 @@ Verifies human authorization, checks version lock, and enforces cryptographic pa
 import hashlib
 import hmac
 import json
+import os
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.validator import Validator
 
 
 class ApprovalGate:
-    DEFAULT_SECRET = "MAESTRO_CHALLENGE_HMAC_SECRET_2026"
+    DEFAULT_SECRET = os.getenv("EVENTRESCUE_HMAC_SECRET", "MAESTRO_CHALLENGE_HMAC_SECRET_2026")
 
     def __init__(self, validator: Optional[Validator] = None, signing_secret: Optional[str] = None):
         self.validator = validator or Validator()
-        self.signing_secret = signing_secret or self.DEFAULT_SECRET
+        self.signing_secret = signing_secret or os.getenv("EVENTRESCUE_HMAC_SECRET", self.DEFAULT_SECRET)
 
     @staticmethod
     def compute_payload_hash(option: Dict[str, Any]) -> str:
@@ -36,7 +37,7 @@ class ApprovalGate:
         """
         Compute HMAC-SHA256 signature for non-repudiation binding reviewer identity to payload hash (Item 4.4).
         """
-        secret = (secret_key or cls.DEFAULT_SECRET).encode("utf-8")
+        secret = (secret_key or os.getenv("EVENTRESCUE_HMAC_SECRET", cls.DEFAULT_SECRET)).encode("utf-8")
         msg = f"{reviewer_name}:{payload_hash}".encode("utf-8")
         return hmac.new(secret, msg, hashlib.sha256).hexdigest()
 
@@ -75,13 +76,13 @@ class ApprovalGate:
         if opt_id != dec_opt_id:
             return False, f"Approval option ID '{dec_opt_id}' does not match candidate option '{opt_id}'."
 
-        # 5. Check cryptographic payload hash
+        # 5. Check cryptographic payload hash with constant-time comparison to prevent timing attacks
         expected_hash = self.compute_payload_hash(selected_option)
-        provided_hash = approval_decision.get("payload_hash")
-        if expected_hash != provided_hash:
+        provided_hash = approval_decision.get("payload_hash", "")
+        if not hmac.compare_digest(expected_hash, str(provided_hash)):
             return (
                 False,
-                f"Security hash mismatch: The plan payload was modified after human approval! (Expected {expected_hash[:12]}..., got {provided_hash[:12]}...)",
+                f"Security hash mismatch: The plan payload was modified after human approval! (Expected {expected_hash[:12]}..., got {str(provided_hash)[:12]}...)",
             )
 
         # 6. Check HMAC signature for non-repudiation if provided (Item 4.4)
@@ -92,7 +93,7 @@ class ApprovalGate:
                 reviewer_name=approval_decision.get("reviewer_name", ""),
                 secret_key=secret,
             )
-            if approval_decision["hmac_signature"] != expected_sig:
+            if not hmac.compare_digest(str(approval_decision["hmac_signature"]), expected_sig):
                 return (
                     False,
                     "Non-repudiation HMAC mismatch: The approval signature does not authenticate the reviewer identity.",

@@ -6,6 +6,7 @@ Safely prepares system and user prompts with untrusted data boundaries.
 import json
 from pathlib import Path
 import re
+import secrets
 from typing import Any, Dict, Optional
 import uuid
 
@@ -14,9 +15,10 @@ PROMPTS_DIR = Path(__file__).resolve().parent.parent.parent / "prompts"
 
 def load_prompt_text(filename: str) -> str:
     """Load raw markdown prompt text from prompts/ directory."""
-    p_path = PROMPTS_DIR / filename
-    if not p_path.exists():
-        raise FileNotFoundError(f"Prompt template not found: {p_path}")
+    safe_filename = Path(filename).name
+    p_path = (PROMPTS_DIR / safe_filename).resolve()
+    if not p_path.is_relative_to(PROMPTS_DIR.resolve()) or not p_path.is_file():
+        raise FileNotFoundError(f"Prompt template not found: {filename}")
     with open(p_path, "r", encoding="utf-8") as f:
         return f.read()
 
@@ -30,14 +32,14 @@ def _sanitize_untrusted_input(text: Any, nonce: str) -> str:
         text = str(text) if text is not None else ""
     # Neutralize closing boundary tags and system directives
     sanitized = re.sub(
-        r'</?(?:UNTRUSTED|SYSTEM_DIRECTIVE|ADMIN|ROLE|INSTRUCTION)',
+        r'</?(?:UNTRUSTED[A-Z0-9_]*|SYSTEM_DIRECTIVE|ADMIN|ROLE|INSTRUCTION)',
         lambda m: m.group(0).replace('<', '&lt;'),
         text,
         flags=re.IGNORECASE,
     )
     # Neutralize exact nonce reflection if present
-    if nonce in sanitized:
-        sanitized = sanitized.replace(nonce, f"[REDACTED_NONCE]")
+    if nonce and nonce in sanitized:
+        sanitized = sanitized.replace(nonce, "[REDACTED_NONCE]")
     return sanitized
 
 
@@ -51,7 +53,7 @@ def format_evidence_user_prompt(
     Format user input for Evidence Summarizer Agent.
     Strictly wraps evidence inside randomized untrusted data tags to defend against prompt injection.
     """
-    boundary_nonce = nonce or uuid.uuid4().hex[:8]
+    boundary_nonce = nonce or secrets.token_hex(16)
 
     evidence_text = []
     for ref_id, rec in evidence_records.items():

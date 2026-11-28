@@ -4,6 +4,7 @@ Mock Action Adapters with Idempotency, Retry Loops, and Fault Injection for Even
 
 import datetime
 import random
+import threading
 import time
 import uuid
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
@@ -30,6 +31,7 @@ class MockActionEngine:
         self._fault_injection_rules: Dict[str, Dict[str, Any]] = {}
         self._attempt_counters: Dict[str, int] = {}
         self.last_compensation_results: List[Dict[str, Any]] = []
+        self._lock = threading.Lock()
 
     def configure_fault(self, action_id: str, fault_type: str, fail_attempts: int = 1):
         """
@@ -42,9 +44,10 @@ class MockActionEngine:
         }
 
     def reset(self):
-        self._executed_idempotency_keys.clear()
-        self._fault_injection_rules.clear()
-        self._attempt_counters.clear()
+        with self._lock:
+            self._executed_idempotency_keys.clear()
+            self._fault_injection_rules.clear()
+            self._attempt_counters.clear()
 
     def execute_action(
         self,
@@ -62,18 +65,19 @@ class MockActionEngine:
         adapter_name = ACTION_ADAPTER_MAPPING.get(action_type, "MOCK_ZONE_COORDINATOR")
 
         # 1. Check idempotency registry
-        if idem_key in self._executed_idempotency_keys:
-            cached_result = dict(self._executed_idempotency_keys[idem_key])
-            cached_result["is_idempotent_replay"] = True
-            if audit_callback:
-                audit_callback(
-                    event_type="ACTION_COMPLETED",
-                    actor_type="ADAPTER",
-                    actor_id=adapter_name,
-                    reason=f"Idempotent replay for key {idem_key}",
-                    details=cached_result,
-                )
-            return cached_result
+        with self._lock:
+            if idem_key in self._executed_idempotency_keys:
+                cached_result = dict(self._executed_idempotency_keys[idem_key])
+                cached_result["is_idempotent_replay"] = True
+                if audit_callback:
+                    audit_callback(
+                        event_type="ACTION_COMPLETED",
+                        actor_type="ADAPTER",
+                        actor_id=adapter_name,
+                        reason=f"Idempotent replay for key {idem_key}",
+                        details=cached_result,
+                    )
+                return cached_result
 
         # 2. Execution loop with retries
         current_attempt = 0
@@ -177,7 +181,8 @@ class MockActionEngine:
                 },
             }
             # Record in idempotency cache
-            self._executed_idempotency_keys[idem_key] = success_result
+            with self._lock:
+                self._executed_idempotency_keys[idem_key] = success_result
 
             if audit_callback:
                 audit_callback(

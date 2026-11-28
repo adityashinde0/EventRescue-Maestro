@@ -4,11 +4,13 @@ Provides live Gemini API connectivity when GEMINI_API_KEY is available,
 with automated seamless fallback to deterministic synthesis for offline execution.
 """
 
-import os
-from typing import Callable, Optional
-import urllib.request
-import urllib.error
 import json
+import os
+from pathlib import Path
+import re
+from typing import Callable, Optional
+import urllib.error
+import urllib.request
 
 
 class LLMClient:
@@ -29,7 +31,10 @@ class LLMClient:
         if not self.api_key:
             raise RuntimeError("GEMINI_API_KEY not configured. Falling back to deterministic synthesizer.")
 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent?key={self.api_key}"
+        if not re.match(r"^[a-zA-Z0-9.\-_]+$", self.model):
+            raise ValueError(f"Invalid model name format: {self.model}")
+
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
         payload = {
             "system_instruction": {
                 "parts": [{"text": system_prompt}]
@@ -45,10 +50,14 @@ class LLMClient:
             }
         }
 
+        # Pass API key securely via x-goog-api-key header to avoid URL leakage
         req = urllib.request.Request(
             url,
             data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": self.api_key,
+            },
             method="POST"
         )
 
