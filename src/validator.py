@@ -52,7 +52,10 @@ class Validator:
         if not dt_str or not isinstance(dt_str, str):
             return None
         try:
-            dt = datetime.datetime.fromisoformat(dt_str)
+            cleaned = dt_str.strip()
+            if cleaned.endswith("Z") or cleaned.endswith("z"):
+                cleaned = cleaned[:-1] + "+00:00"
+            dt = datetime.datetime.fromisoformat(cleaned)
             if dt.tzinfo is None:
                 dt = dt.replace(tzinfo=datetime.timezone.utc)
             return dt
@@ -101,7 +104,10 @@ class Validator:
         effective_limit_hours = 8760.0 if evidence_type in STATIC_EVIDENCE_TYPES else max_age_hours
 
         try:
-            pub_time = datetime.datetime.fromisoformat(published_str)
+            norm_pub = published_str.strip()
+            if norm_pub.endswith("Z") or norm_pub.endswith("z"):
+                norm_pub = norm_pub[:-1] + "+00:00"
+            pub_time = datetime.datetime.fromisoformat(norm_pub)
         except Exception:
             return False, f"Invalid ISO-8601 timestamp: {published_str}"
 

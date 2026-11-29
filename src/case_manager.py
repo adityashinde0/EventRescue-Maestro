@@ -158,7 +158,10 @@ class CaseManager:
         eff_ref_time = reference_time
         if eff_ref_time is None and case.submission.get("reported_at"):
             try:
-                eff_ref_time = datetime.datetime.fromisoformat(case.submission["reported_at"])
+                rep_at = case.submission["reported_at"].strip()
+                if rep_at.endswith("Z") or rep_at.endswith("z"):
+                    rep_at = rep_at[:-1] + "+00:00"
+                eff_ref_time = datetime.datetime.fromisoformat(rep_at)
             except Exception:
                 eff_ref_time = None
 

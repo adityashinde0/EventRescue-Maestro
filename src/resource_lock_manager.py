@@ -24,7 +24,10 @@ class ResourceLockManager:
     def _parse_dt(dt_str: str) -> datetime.datetime:
         if not dt_str or not isinstance(dt_str, str):
             raise ValueError(f"Invalid timestamp: {dt_str!r}")
-        dt = datetime.datetime.fromisoformat(dt_str)
+        cleaned = dt_str.strip()
+        if cleaned.endswith("Z") or cleaned.endswith("z"):
+            cleaned = cleaned[:-1] + "+00:00"
+        dt = datetime.datetime.fromisoformat(cleaned)
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=datetime.timezone.utc)
         return dt
