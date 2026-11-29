@@ -87,7 +87,7 @@
 
 ### Segment 7: Audit Ledger, 12-Scenario Matrix & Collaboration Record (5:25 – 6:45)
 
-- **On Screen:** Displaying `reports/POST_MORTEM_CASE-SUMMERFEST-2026-ADFFA5.md`, running `scripts/audit_frontend_and_backend.py`, and viewing `BUILD_LOG.md`.
+- **On Screen:** Displaying `reports/POST_MORTEM_CASE-SUMMERFEST-2026-ADFFA5.md`, running `scripts/audit_frontend_and_backend.py`, and viewing `docs/BUILD_LOG.md`.
 - **Spoken Narration:**
   > "Finally, Maestro records an immutable RFC 8601 audit ledger and exports a comprehensive post-mortem Markdown report documenting every state change, cryptographic signature, and latency metric.
   >

@@ -341,7 +341,7 @@ EventRescue-Maestro/
 │   └── recovery-plan.schema.json      # Multi-option recovery plan DAG contract
 ├── Data/
 │   └── Config.json                    # UiPath Studio configuration assets & thresholds
-├── docs/                              # 14 architecture, spec & contest documents
+├── docs/                              # 17 architecture, spec, audit & contest documents
 │   ├── 01-product-requirements.md
 │   ├── 02-solution-architecture.md
 │   ├── 03-workflow-specification.md
@@ -355,7 +355,10 @@ EventRescue-Maestro/
 │   ├── 11-implementation-and-limitations.md
 │   ├── 12-seven-minute-demo-script.md
 │   ├── 13-contest-submission-form.md
-│   └── BPMN_TRACEABILITY_MATRIX.md
+│   ├── AUDIT_IMPROVEMENTS.md          # Engineering hardening log (46 items across 8 subsystems)
+│   ├── BPMN_TRACEABILITY_MATRIX.md
+│   ├── BUILD_LOG.md                   # Multi-iteration development log
+│   └── UIPATH_COMMUNITY_EVALUATION_AND_IMPROVEMENT_REPORT.md # In-depth community evaluation
 ├── evaluations/
 │   └── scenarios.json                 # 12 evaluation scenarios (E-01 through E-12)
 ├── prompts/                           # Versioned system prompt templates
@@ -422,8 +425,6 @@ EventRescue-Maestro/
 │   └── styles.css                     # Dark-obsidian styling & responsive diorama canvas
 ├── .gitignore
 ├── AGENTS.md                          # UiPath 2026.10 coding agent context & invariants
-├── AUDIT_IMPROVEMENTS.md              # Engineering hardening log (46 items across 8 subsystems)
-├── BUILD_LOG.md                       # Multi-iteration development log
 ├── CLAUDE.md                          # Agent guidance & CLI cheat sheet
 ├── eventrescue-dashboard-mockup.svg   # Light-mode SaaS dashboard UI concept
 ├── LICENSE                            # MIT License
@@ -434,7 +435,6 @@ EventRescue-Maestro/
 ├── pytest.ini                         # Pytest discovery settings
 ├── README.md                          # Project overview, verified specs & quickstart
 ├── requirements.txt                   # Production & test dependencies
-├── UIPATH_COMMUNITY_EVALUATION_AND_IMPROVEMENT_REPORT.md # In-depth community evaluation
 └── uipath.json                        # UiPath Coded Agent configuration
 ```
 
@@ -457,9 +457,11 @@ EventRescue-Maestro/
 | [`docs/11-implementation-and-limitations.md`](docs/11-implementation-and-limitations.md) | Component analysis, UiPath platform mapping, and productionization roadmap. |
 | [`docs/12-seven-minute-demo-script.md`](docs/12-seven-minute-demo-script.md) | Narrated 7-segment demonstration storyboard matching the YouTube presentation. |
 | [`docs/13-contest-submission-form.md`](docs/13-contest-submission-form.md) | Complete UiPath Community Forum contest submission package with video link. |
+| [`docs/AUDIT_IMPROVEMENTS.md`](docs/AUDIT_IMPROVEMENTS.md) | Engineering hardening record cataloging 46 resolved items across 8 subsystems. |
 | [`docs/BPMN_TRACEABILITY_MATRIX.md`](docs/BPMN_TRACEABILITY_MATRIX.md) | ISO/IEC 19510 BPMN-to-Python traceability matrix with exact node-to-code mapping. |
+| [`docs/BUILD_LOG.md`](docs/BUILD_LOG.md) | Multi-iteration development log covering features, fixes, and test runs. |
+| [`docs/UIPATH_COMMUNITY_EVALUATION_AND_IMPROVEMENT_REPORT.md`](docs/UIPATH_COMMUNITY_EVALUATION_AND_IMPROVEMENT_REPORT.md) | 4-Phase architectural improvement audit and verification log. |
 | [`AGENTS.md`](AGENTS.md) | Strict architectural invariants and governance rules for AI coding agents. |
-| [`UIPATH_COMMUNITY_EVALUATION_AND_IMPROVEMENT_REPORT.md`](UIPATH_COMMUNITY_EVALUATION_AND_IMPROVEMENT_REPORT.md) | 4-Phase architectural improvement audit and verification log. |
 
 ---
 

@@ -65,7 +65,7 @@ Built through seven structured iterations in collaboration with **Antigravity** 
 - **Iteration 6:** Construction of the Interactive Visual Web Operations Dashboard (`web/`), BPMN 2.0 export for UiPath Maestro deployment, dual-mode Gemini LLM connectivity with deterministic fallback, enterprise resource contention locking, and Integration Service connector stubs.
 - **Iteration 7:** Enterprise Hardening, Subsystem Resilience & Standards Harmonization: implementation of all 46 audit improvements, multi-agent specialists (`src/agents/specialists.py`), Kahn's topological wave partitioning, reverse Saga rollback (`COMP-ACT-*`), expanding test suite from 28 to 55 tests (100%), contract checks from 41 to 54 (100%), achieving 87% coverage across 1,182 statements, and ISO/IEC 19510 BPMN 2.0 5-swimlane synchronization.
 
-Full iterative collaboration log maintained in `BUILD_LOG.md`.
+Full iterative collaboration log maintained in [BUILD_LOG.md](BUILD_LOG.md).
 
 ---
 

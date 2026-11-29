@@ -132,4 +132,4 @@ Before deploying directly into a UiPath Automation Cloud / Automation Suite tena
 2. `synthetic-data/`: Full event catalog, venue zones with accessibility and 3-phase power specs, schedule items, vendor requirements, and individual evidence files.
 3. `prompts/`: Versioned agent prompts for Evidence Summarizer and Recovery Planner with untrusted data boundaries.
 4. `evaluations/`: Structured test scenarios covering E-01 through E-12.
-5. `BUILD_LOG.md`: Initialized build and agent collaboration record through Iteration 7.
+5. `docs/BUILD_LOG.md`: Initialized build and agent collaboration record through Iteration 7.
