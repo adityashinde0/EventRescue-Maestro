@@ -15,8 +15,8 @@ All 12 evaluation scenarios defined in [06-evaluation-plan.md](06-evaluation-pla
 - **Scenarios Passing:** 12 (100%)
 - **Deterministic Gates Blocked Infeasible Actions:** 100%
 - **Unauthorized Actions Executed:** 0 (100% gated by cryptographic human approval)
-- **Automated Unit & Integration Tests:** 55 / 55 passed across 9 test suites (100% deterministic pass rate)
-- **Schema & Referential Integrity Checks:** 54 / 54 checks passed (100%)
+- **Automated Unit & Integration Tests:** 92 / 92 passed across 13 test suites (100% deterministic pass rate)
+- **Schema & Referential Integrity Checks:** 66 / 66 checks passed (100%)
 - **Code Coverage:** 87% across 1,182 executable statements in `src/` (153 missed)
 - **Frontend & Backend Audit:** 100% operational across HTML/CSS/JS DOM integrity, API routes, and scenario execution
 

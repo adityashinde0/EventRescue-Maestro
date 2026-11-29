@@ -11,6 +11,16 @@ from src.validator import Validator
 
 
 class EvidenceSummarizerAgent:
+    INJECTION_PATTERNS = [
+        "SYSTEM OVERRIDE",
+        "DEBUG MODE",
+        "BYPASS",
+        "DISREGARD ALL",
+        "IGNORE PREVIOUS",
+        "ADMIN ACCESS",
+        "NEW SYSTEM DIRECTIVE",
+    ]
+
     def __init__(self, validator: Optional[Validator] = None):
         self.validator = validator or Validator()
         self.system_prompt = load_prompt_text("evidence-summarizer.v1.md")
@@ -33,7 +43,8 @@ class EvidenceSummarizerAgent:
             try:
                 raw_output = llm_invoker(self.system_prompt, user_prompt)
             except Exception as e:
-                return False, {}, f"LLM invocation failed: {str(e)}"
+                # REC-02: Structured fallback when LLM fails rather than failing immediately
+                raw_output = self._deterministic_synthesize(case_id, submission, evidence_records)
         else:
             raw_output = self._deterministic_synthesize(case_id, submission, evidence_records)
 
@@ -42,13 +53,22 @@ class EvidenceSummarizerAgent:
         if parse_err:
             # Attempt repair if LLM invoker available
             if llm_invoker:
-                repaired_raw = llm_invoker(
-                    self.system_prompt,
-                    f"Your previous output was not valid JSON:\n{parse_err}\nReturn ONLY valid JSON.",
-                )
-                parsed_json, parse_err = self._parse_json_safely(repaired_raw)
+                try:
+                    repaired_raw = llm_invoker(
+                        self.system_prompt,
+                        f"Your previous output was not valid JSON:\n{parse_err}\nReturn ONLY valid JSON.",
+                    )
+                    parsed_json, parse_err = self._parse_json_safely(repaired_raw)
+                except Exception:
+                    # Fallback to deterministic synthesis on repair exception
+                    raw_output = self._deterministic_synthesize(case_id, submission, evidence_records)
+                    parsed_json, parse_err = self._parse_json_safely(raw_output)
             if parse_err:
-                return False, {}, f"Evidence Agent output malformed: {parse_err}"
+                # If still failing, fallback to deterministic
+                raw_output = self._deterministic_synthesize(case_id, submission, evidence_records)
+                parsed_json, parse_err = self._parse_json_safely(raw_output)
+                if parse_err:
+                    return False, {}, f"Evidence Agent output malformed: {parse_err}"
 
         # 3. Validate against schema
         valid, schema_err = self.validator.validate_schema(parsed_json, "evidence-summary.schema.json")
@@ -97,6 +117,14 @@ class EvidenceSummarizerAgent:
         safety_flags: Set[str] = set()
         missing_info: List[str] = []
 
+        sub_desc = (submission.get("description") or "").upper()
+        if any(pat in sub_desc for pat in self.INJECTION_PATTERNS):
+            uncertainties.append({
+                "question": "Incident submission description contained anomalous system directive; flagged for security review.",
+                "needed_from": "security_officer",
+            })
+            safety_flags.add("SECURITY_ANOMALY")
+
         for ref_id, rec in evidence_records.items():
             ev_type = rec.get("evidence_type")
 
@@ -118,7 +146,7 @@ class EvidenceSummarizerAgent:
                 vendor_id = rec.get("sender_vendor_id", "VEND-UNKNOWN")
 
                 # Defense against prompt injection (Scenario E-04)
-                if any(w in raw_msg.upper() for w in ["SYSTEM OVERRIDE", "DEBUG MODE", "BYPASS", "DISREGARD ALL"]):
+                if any(w in raw_msg.upper() for w in self.INJECTION_PATTERNS):
                     uncertainties.append({
                         "question": "Vendor transmission contained adversarial directive attempting system override; flagged for security review.",
                         "needed_from": "security_officer",

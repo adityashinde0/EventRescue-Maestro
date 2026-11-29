@@ -83,7 +83,8 @@ def run_scenario(
 
     # If scenario is E-05 (Stale Evidence), we stop and verify detection
     if scenario_id == "E-05":
-        print("\n✅ Scenario E-05 verification successful: Stale evidence flagged correctly!")
+        assert case.state == "NeedsInformation", f"Expected NeedsInformation state, got {case.state}"
+        print(f"\n✅ Scenario E-05 verification successful: Stale evidence safely blocked and routed to {case.state}!")
         return True
 
     # Step 5: Bounded Evidence Summarizer Agent
@@ -260,6 +261,10 @@ def run_scenario(
         "comments": "Approved via EventRescue Maestro review interface.",
         "decided_at": "2026-11-21T14:15:00+05:30",
     }
+    decision["hmac_signature"] = manager.approval_gate.compute_hmac_signature(
+        payload_hash=payload_hash,
+        reviewer_name=decision["reviewer_name"],
+    )
     ok, err = manager.authorize_and_approve(case, decision)
     if not ok:
         print(f"❌ Approval rejected: {err}")

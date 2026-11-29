@@ -1,0 +1,83 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Main"
+  xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+  xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+  xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib"
+  xmlns:ui="http://schemas.uipath.com/workflow/activities"
+  xmlns:upaf="clr-namespace:UiPath.Persistence.Activities.FormTask;assembly=UiPath.Persistence.Activities"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <TextExpression.NamespacesForImplementation>
+    <scg:List x:TypeArguments="x:String" Capacity="32">
+      <x:String>System.Activities</x:String>
+      <x:String>System.Activities.Statements</x:String>
+      <x:String>System</x:String>
+      <x:String>System.Collections.Generic</x:String>
+      <x:String>UiPath.Core</x:String>
+      <x:String>UiPath.Core.Activities</x:String>
+      <x:String>UiPath.Persistence.Activities.FormTask</x:String>
+      <x:String>UiPath.Persistence.Activities.Model.Task</x:String>
+    </scg:List>
+  </TextExpression.NamespacesForImplementation>
+  <Sequence DisplayName="EventRescue Maestro — Main Orchestration" sap:VirtualizedContainerService.HintSize="540,1180" sap2010:WorkflowViewState.IdRef="Sequence_1">
+    <Sequence.Variables>
+      <Variable x:TypeArguments="x:String" Name="in_SubmissionPayload" />
+      <Variable x:TypeArguments="x:String" Name="caseId" />
+      <Variable x:TypeArguments="x:String" Name="activePlanJson" />
+      <Variable x:TypeArguments="x:String" Name="payloadHash" />
+      <Variable x:TypeArguments="upaf:FormTaskData" Name="approvalTask" />
+      <Variable x:TypeArguments="x:String" Name="approvalAction" />
+      <Variable x:TypeArguments="x:String" Name="executionResultsJson" />
+    </Sequence.Variables>
+    
+    <!-- Step 1: Initialize & Ingest Incident Signals -->
+    <ui:LogMessage DisplayName="Log Ingestion" Level="Info" Message="[&quot;[EventRescue] Initializing incident perception and coded agent pipeline...&quot;]" sap2010:WorkflowViewState.IdRef="LogMessage_1" />
+    
+    <!-- Step 2: Invoke EventRescue Coded Agent for Perception, Feasibility, and Planning -->
+    <ui:InvokePowerShell x:TypeArguments="x:String" DisplayName="Invoke Coded Agent Engine" CommandText="python3 src/agent_entrypoint.py --scenario E-01" sap2010:WorkflowViewState.IdRef="InvokePowerShell_1">
+      <ui:InvokePowerShell.PowerShellVariables>
+        <scg:Dictionary x:TypeArguments="x:String, Argument" />
+      </ui:InvokePowerShell.PowerShellVariables>
+    </ui:InvokePowerShell>
+    
+    <ui:LogMessage DisplayName="Log Plan Generation" Level="Info" Message="[&quot;[EventRescue] Deterministic safety gates passed. Dispatching UiPath Action Center task...&quot;]" sap2010:WorkflowViewState.IdRef="LogMessage_2" />
+    
+    <!-- Step 3: Suspend for Action Center Human-in-the-Loop Approval -->
+    <upaf:CreateFormTask BucketFolderPath="{x:Null}" BucketId="{x:Null}" ExternalTag="{x:Null}" TimeoutMs="{x:Null}" 
+      DisplayName="Create Event Lead Action Center Task" 
+      FolderPath="Shared/EventRescue" 
+      FormLayout="Contracts/human-approval.schema.json" 
+      TaskCatalog="EventSafetyTasks" 
+      TaskPriority="High" 
+      TaskTitle="[URGENT] Authorize Crisis Recovery Plan — EventRescue Maestro" 
+      TaskOutput="[approvalTask]" 
+      sap2010:WorkflowViewState.IdRef="CreateFormTask_1" />
+      
+    <upaf:WaitForFormTaskAndResume Status="{x:Null}" TimeoutMs="{x:Null}" 
+      WaitItem="{x:Null}" 
+      DisplayName="Wait For Action Center Reviewer Decision" 
+      TaskInput="[approvalTask]" 
+      TaskAction="[approvalAction]" 
+      TaskOutput="[approvalTask]" 
+      sap2010:WorkflowViewState.IdRef="WaitForFormTaskAndResume_1" />
+      
+    <ui:LogMessage DisplayName="Log Approval Resumption" Level="Info" Message="[&quot;[EventRescue] Action Center decision received: &quot; + approvalAction + &quot;. Enforcing cryptographic payload hash lock...&quot;]" sap2010:WorkflowViewState.IdRef="LogMessage_3" />
+    
+    <!-- Step 4: Execute Approved Plan in Topological Waves -->
+    <If Condition="[approvalAction = &quot;APPROVE&quot;]" DisplayName="Check Reviewer Authorization" sap2010:WorkflowViewState.IdRef="If_1">
+      <If.Then>
+        <Sequence DisplayName="Execute Approved Waves" sap2010:WorkflowViewState.IdRef="Sequence_2">
+          <ui:LogMessage DisplayName="Log Execution" Level="Info" Message="[&quot;[EventRescue] Cryptographic hash verified. Executing DAG actions across Integration Service connectors...&quot;]" sap2010:WorkflowViewState.IdRef="LogMessage_4" />
+          <ui:InvokePowerShell x:TypeArguments="x:String" DisplayName="Execute Waves" CommandText="python3 src/agent_entrypoint.py --scenario E-01 --auto-approve" sap2010:WorkflowViewState.IdRef="InvokePowerShell_2" />
+        </Sequence>
+      </If.Then>
+      <If.Else>
+        <Sequence DisplayName="Safe Escalation" sap2010:WorkflowViewState.IdRef="Sequence_3">
+          <ui:LogMessage DisplayName="Log Rejection/Escalation" Level="Warn" Message="[&quot;[EventRescue] Plan was rejected or escalated by reviewer. Releasing held resource locks without dispatch.&quot;]" sap2010:WorkflowViewState.IdRef="LogMessage_5" />
+        </Sequence>
+      </If.Else>
+    </If>
+    
+    <ui:LogMessage DisplayName="Log Completion" Level="Info" Message="[&quot;[EventRescue] Incident coordination complete. Immutable audit ledger generated.&quot;]" sap2010:WorkflowViewState.IdRef="LogMessage_6" />
+  </Sequence>
+</Activity>

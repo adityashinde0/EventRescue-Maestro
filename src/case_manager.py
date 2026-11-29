@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import uuid
 
 from src.agents.evidence_summarizer import EvidenceSummarizerAgent
+from src.agents.llm_client import get_default_llm_invoker
 from src.agents.recovery_planner import RecoveryPlannerAgent
 from src.approval_gate import ApprovalGate
 from src.audit_logger import AuditLogger
@@ -62,10 +63,18 @@ class CaseManager:
         Includes deduplication check (E-11).
         """
         sub_id = submission.get("submission_id")
+        event_id = submission.get("event_id", "")
+        norm_hl = re.sub(r'[^a-zA-Z0-9]', '', (submission.get("headline") or "")).lower()
+        semantic_fingerprint = f"{event_id}:{norm_hl}" if (event_id and norm_hl) else None
+
         with self._lock:
-            if sub_id in self._dedup_map:
+            if sub_id and sub_id in self._dedup_map:
                 existing_case_id = self._dedup_map[sub_id]
                 return True, self.cases[existing_case_id], f"Duplicate submission detected. Linked to existing {existing_case_id}"
+
+            if semantic_fingerprint and semantic_fingerprint in self._dedup_map:
+                existing_case_id = self._dedup_map[semantic_fingerprint]
+                return True, self.cases[existing_case_id], f"Duplicate incident fingerprint detected. Linked to existing {existing_case_id}"
 
             # Validate schema
             valid, err = self.validator.validate_schema(submission, "incident-submission.schema.json")
@@ -78,6 +87,8 @@ class CaseManager:
             self.cases[case_id] = case
             if sub_id:
                 self._dedup_map[sub_id] = case_id
+            if semantic_fingerprint:
+                self._dedup_map[semantic_fingerprint] = case_id
 
         case.audit_logger.log(
             event_type="CASE_CREATED",
@@ -177,6 +188,19 @@ class CaseManager:
                     stale_list.append(eref)
 
         case.stale_evidence = stale_list
+        if stale_list:
+            case.state = "NeedsInformation"
+            case.audit_logger.log(
+                event_type="VALIDATION_FAILED",
+                actor_type="SYSTEM",
+                actor_id="ORCHESTRATOR",
+                from_state="Enriched",
+                to_state="NeedsInformation",
+                reason=f"Stale evidence detected: {len(stale_list)} item(s) exceed freshness limits; routing to NeedsInformation",
+                details={"stale_evidence_count": len(stale_list), "stale_refs": stale_list},
+            )
+            return True, None
+
         case.state = "Validated"
         case.audit_logger.log(
             event_type="VALIDATION_PASSED",
@@ -185,7 +209,7 @@ class CaseManager:
             from_state="Enriched",
             to_state="Validated",
             reason="All evidence loaded and verified",
-            details={"stale_evidence_count": len(stale_list), "stale_refs": stale_list},
+            details={"stale_evidence_count": 0, "stale_refs": []},
         )
         return True, None
 
@@ -197,6 +221,12 @@ class CaseManager:
         """
         Step 5: Invoke Evidence Summarizer Agent to produce a structured factual synthesis.
         """
+        if case.state == "NeedsInformation":
+            return False, None, "Cannot summarize case in 'NeedsInformation' state: fresh telemetry required."
+
+        if llm_invoker is None:
+            llm_invoker = get_default_llm_invoker()
+
         old_state = case.state
         ok, summary, err = self.evidence_agent.run(
             case_id=case.case_id,
@@ -238,6 +268,9 @@ class CaseManager:
         """
         Step 6 & 7: Invoke Recovery Planner Agent and automatically run feasibility checks.
         """
+        if llm_invoker is None:
+            llm_invoker = get_default_llm_invoker()
+
         if not case.evidence_summary:
             # If summarizer wasn't run, run it first
             ok, _, err = self.run_evidence_summarizer(case, llm_invoker=llm_invoker)
@@ -359,11 +392,15 @@ class CaseManager:
         if not matching_opt:
             return False, f"Selected option '{selected_opt_id}' not found in plan"
 
+        if approval_decision.get("case_id") and approval_decision.get("case_id") != case.case_id:
+            return False, f"Approval case_id '{approval_decision.get('case_id')}' does not match case '{case.case_id}'"
+
         case.state = "AwaitingApproval"
         is_valid, err = self.approval_gate.verify_approval(
             approval_decision=approval_decision,
             selected_option=matching_opt,
             current_plan_version=case.plan_version,
+            expected_case_id=case.case_id,
         )
 
         if not is_valid:
@@ -429,6 +466,30 @@ class CaseManager:
                                 details={"error": lock_err, "zone_id": zid, "slot_id": sid},
                             )
                             return False, f"Resource Contention: {lock_err}"
+                        acquired_lock = True
+                elif act.get("action_type") == "RELOCATE_VENDOR":
+                    pld = act.get("proposed_payload", {})
+                    vid = pld.get("vendor_id") or act.get("target_id")
+                    pitch_id = pld.get("to_pitch_id") or pld.get("target_pitch_id") or "PITCH-RELOCATED"
+                    if vid:
+                        ok_lock, lock_err = self.lock_manager.acquire_vendor_lock(
+                            case_id=case.case_id,
+                            vendor_id=vid,
+                            pitch_id=pitch_id,
+                        )
+                        if not ok_lock:
+                            if acquired_lock:
+                                self.lock_manager.release_case_locks(case.case_id)
+                            case.audit_logger.log(
+                                event_type="RESOURCE_LOCK_REJECTED",
+                                actor_type="SYSTEM",
+                                actor_id="RESOURCE_LOCK_MANAGER",
+                                from_state="AwaitingApproval",
+                                to_state="AwaitingApproval",
+                                reason=f"Vendor resource lock failed: {lock_err}",
+                                details={"error": lock_err, "vendor_id": vid, "pitch_id": pitch_id},
+                            )
+                            return False, f"Vendor resource contention: {lock_err}"
                         acquired_lock = True
 
         case.approval_decision = approval_decision

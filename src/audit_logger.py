@@ -67,6 +67,10 @@ class AuditLogger:
         with self._lock:
             return [dict(e) for e in self._events]
 
+    def get_trail(self) -> List[Dict[str, Any]]:
+        """Alias for get_events() returning full audit trail."""
+        return self.get_events()
+
     def export_json(self, indent: int = 2) -> str:
         """Export audit events as formatted JSON."""
         with self._lock:

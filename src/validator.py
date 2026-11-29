@@ -309,6 +309,9 @@ class Validator:
             channels = payload.get("channels", ["SMS_ALERT"])
             if not channels or not isinstance(channels, list):
                 return False, "NO_DISTRIBUTION_CHANNELS", "Public distribution requires at least one target channel."
+            body = payload.get("body", "") or payload.get("message", "")
+            if len(body) > 1000:
+                return False, "ANNOUNCEMENT_TOO_LONG", f"Announcement body exceeds 1000 character limit ({len(body)} chars)."
             if not any(payload.get(k) for k in ("body", "headline", "message", "template_id")):
                 return False, "EMPTY_ANNOUNCEMENT", "Public distribution requires message, body, headline, or template_id."
 
@@ -317,6 +320,8 @@ class Validator:
             vid = payload.get("vendor_id") or action.get("target_id")
             if not vid:
                 return False, "MISSING_TARGET_VENDOR", "Vendor dispatch action must specify a target vendor ID."
+            if vendors and vid not in vendors:
+                return False, "UNKNOWN_VENDOR", f"Target vendor '{vid}' does not exist in vendor registry."
 
         # 8. DISPATCH_SAFETY_INSPECTOR (Item 3.4)
         elif action_type == "DISPATCH_SAFETY_INSPECTOR":

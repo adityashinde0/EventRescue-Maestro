@@ -10,6 +10,8 @@ import time
 import uuid
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
+from src.connectors import DEFAULT_CONNECTOR_REGISTRY
+
 
 ACTION_ADAPTER_MAPPING = {
     "CONFIRM_ZONE_STATUS": "MOCK_ZONE_COORDINATOR",
@@ -185,8 +187,38 @@ class MockActionEngine:
                                 )
                             return fail_result
 
+                    # Route to Integration Service connector registry
+                    connector_meta = None
+                    if action_type == "PUBLISH_ATTENDEE_UPDATE":
+                        pld = action.get("proposed_payload", {})
+                        connector_meta = DEFAULT_CONNECTOR_REGISTRY.dispatch_attendee_notice(
+                            str(pld.get("body") or pld.get("message") or "Emergency announcement dispatched")
+                        )
+                    elif action_type == "DISPATCH_VENDOR_NOTICE":
+                        pld = action.get("proposed_payload", {})
+                        connector_meta = DEFAULT_CONNECTOR_REGISTRY.dispatch_vendor_notice(
+                            str(pld.get("vendor_id") or action.get("target_id") or "VEND"),
+                            "Vendor Emergency Notice",
+                            str(pld.get("body") or "Vendor relocation notice"),
+                        )
+                    elif action_type == "SWITCH_CHECKIN_MODE":
+                        pld = action.get("proposed_payload", {})
+                        connector_meta = DEFAULT_CONNECTOR_REGISTRY.dispatch_scanner_mode(
+                            str(pld.get("zone_id") or action.get("target_id") or "ZONE"),
+                            str(pld.get("mode", "OFFLINE_CACHED_QR")),
+                        )
+
                     # Successful execution
                     completed_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                    resp_pld = {
+                        "simulated_ack": True,
+                        "target_id": action.get("target_id"),
+                        "action_type": action_type,
+                        "message": f"Action {action_id} executed successfully by {adapter_name}",
+                    }
+                    if connector_meta:
+                        resp_pld["integration_service"] = connector_meta
+
                     success_result = {
                         "execution_id": exec_id,
                         "action_id": action_id,
@@ -201,12 +233,7 @@ class MockActionEngine:
                         "dispatched_at": dispatched_at,
                         "completed_at": completed_at,
                         "mock_adapter_name": adapter_name,
-                        "response_payload": {
-                            "simulated_ack": True,
-                            "target_id": action.get("target_id"),
-                            "action_type": action_type,
-                            "message": f"Action {action_id} executed successfully by {adapter_name}",
-                        },
+                        "response_payload": resp_pld,
                     }
                     # Record in idempotency cache
                     with self._lock:
@@ -276,8 +303,11 @@ class MockActionEngine:
         failed_action_ids: Set[str] = set()
         all_success = True
 
+        import concurrent.futures
+
         waves = self.partition_into_topological_waves(actions)
         for wave in waves:
+            ready_actions = []
             for act in wave:
                 act_id = act["action_id"]
                 deps = act.get("depends_on", [])
@@ -322,11 +352,44 @@ class MockActionEngine:
                             reason=f"Action {act_id} paused due to upstream prerequisite unscheduled or failed",
                             details=skipped_result,
                         )
-                    continue
+                else:
+                    ready_actions.append(act)
 
-                # Execute action
-                res = self.execute_action(act, case_id, plan_version, audit_callback)
+            if not ready_actions:
+                continue
+
+            # Execute wave actions concurrently
+            if len(ready_actions) == 1:
+                res = self.execute_action(ready_actions[0], case_id, plan_version, audit_callback)
+                wave_results = [(ready_actions[0], res)]
+            else:
+                wave_results = []
+                with concurrent.futures.ThreadPoolExecutor(max_workers=min(len(ready_actions), 8)) as executor:
+                    future_map = {
+                        executor.submit(self.execute_action, act, case_id, plan_version, None): act
+                        for act in ready_actions
+                    }
+                    for future in concurrent.futures.as_completed(future_map):
+                        act = future_map[future]
+                        res = future.result()
+                        wave_results.append((act, res))
+
+            # Maintain deterministic ordering by action_id matching plan
+            act_order = {act["action_id"]: i for i, act in enumerate(ready_actions)}
+            wave_results.sort(key=lambda item: act_order.get(item[0]["action_id"], 0))
+
+            for act, res in wave_results:
                 results.append(res)
+                act_id = act["action_id"]
+                if audit_callback and len(ready_actions) > 1:
+                    event_type = "ACTION_COMPLETED" if res["status"] == "SUCCESS" else "ACTION_FAILED"
+                    audit_callback(
+                        event_type=event_type,
+                        actor_type="ADAPTER",
+                        actor_id=res["mock_adapter_name"],
+                        reason=f"Concurrent wave action {act_id} completed with status {res['status']}",
+                        details=res,
+                    )
 
                 if res["status"] == "SUCCESS":
                     successful_action_ids.add(act_id)

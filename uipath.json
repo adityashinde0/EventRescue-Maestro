@@ -1,0 +1,23 @@
+{
+  "name": "EventRescue-Maestro",
+  "version": "1.0.0",
+  "description": "Deterministic-Agentic Crisis Coordination Coded Agent for UiPath Maestro Automate Challenge 2026",
+  "entrypoint": "src/agent_entrypoint.py:main",
+  "runtime": "python3.10",
+  "agent_type": "coded_agent",
+  "capabilities": [
+    "evidence_summarization",
+    "recovery_planning",
+    "deterministic_safety_validation",
+    "action_center_approval_gating",
+    "topological_wave_execution"
+  ],
+  "dependencies": [
+    "jsonschema>=4.20.0",
+    "referencing>=0.30.0"
+  ],
+  "mcp_server": {
+    "command": "python3",
+    "args": ["src/mcp_server.py"]
+  }
+}

@@ -117,7 +117,7 @@ When mapping EventRescue Maestro to a UiPath Automation Cloud tenant:
 ### Retired Prototype Limitations
 1. **[RETIRED] External Action Connector Stubs (Formerly Limitation #1):**
    - *Status:* Implemented & Verified in `src/connectors/` and `tests/test_connectors.py`.
-   - *Resolution:* Full typed connector stubs have been built for Twilio (`TwilioConnector`), SendGrid (`SendGridConnector`), Slack/Teams (`OpsChatConnector`), and Ticketmaster (`TicketmasterConnector`). These adapters validate payload structures, format vendor-specific requests, and simulate production HTTP response codes with full unit test coverage.
+   - *Resolution:* Full typed connector stubs have been built for Twilio (`TwilioSMSConnector`), SendGrid (`SendGridEmailConnector`), Slack/Teams (`OpsChatConnector`), and Ticketmaster (`TicketmasterAPIConnector`). These adapters validate payload structures, format vendor-specific requests, and simulate production HTTP response codes with full unit test coverage.
 2. **[RETIRED] Multi-Incident Concurrent Resource Locking (Formerly Limitation #3):**
    - *Status:* Implemented & Verified in `src/resource_lock_manager.py` and `tests/test_resource_locks.py`.
    - *Resolution:* The platform now includes an active `ResourceLockManager` providing time-window mutex locks across concurrent incidents. If two incidents attempt to allocate or relocate activities into the same physical venue zone with overlapping time ranges, the conflict is immediately caught and rejected. Strict FSM guards guarantee locks are released upon resolution or Saga compensation.

@@ -1,0 +1,38 @@
+{
+  "Settings": {
+    "ProjectName": "EventRescue Maestro",
+    "Environment": "Production",
+    "DefaultEventId": "EVT-SUMMERFEST-2026",
+    "EvidenceMaxAgeHours": 24.0,
+    "ApprovalTimeoutMinutes": 15,
+    "MaxAdapterRetries": 2,
+    "BackoffFactor": 2.0,
+    "ActionCenterFolder": "Shared/EventRescue",
+    "ActionCenterCatalog": "EventSafetyTasks",
+    "DefaultReviewerRole": "EVENT_LEAD"
+  },
+  "Assets": {
+    "HMAC_Secret_AssetName": "EVENTRESCUE_HMAC_SECRET",
+    "Gemini_API_Key_AssetName": "EVENTRESCUE_GEMINI_KEY",
+    "LLM_Model_AssetName": "EVENTRESCUE_LLM_MODEL",
+    "IntegrationService_TenantUrl_AssetName": "EVENTRESCUE_UIPATH_URL"
+  },
+  "Connectors": {
+    "Twilio": {
+      "ConnectionName": "Twilio_IntegrationService",
+      "EmergencyChannel": "SMS_ALERT"
+    },
+    "SendGrid": {
+      "ConnectionName": "SendGrid_IntegrationService",
+      "SenderAddress": "emergency-dispatch@eventrescue.maestro"
+    },
+    "OpsChat": {
+      "ConnectionName": "MicrosoftTeams_IntegrationService",
+      "Channel": "INCIDENT_COMMAND_WAR_ROOM"
+    },
+    "Ticketmaster": {
+      "ConnectionName": "Ticketmaster_IntegrationService",
+      "DefaultOfflineMode": "OFFLINE_CACHED_QR"
+    }
+  }
+}

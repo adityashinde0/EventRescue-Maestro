@@ -13,9 +13,9 @@ import urllib.request
 
 
 class LLMClient:
-    def __init__(self, api_key: Optional[str] = None, model: str = "gemini-1.5-flash"):
+    def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None):
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY")
-        self.model = model
+        self.model = model or os.environ.get("EVENTRESCUE_LLM_MODEL", "gemini-1.5-flash")
 
     @property
     def is_live(self) -> bool:

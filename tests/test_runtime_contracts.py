@@ -169,6 +169,7 @@ class TestRuntimeContracts(unittest.TestCase):
                 continue
 
             selected_opt = plan["options"][0]
+            p_hash = ApprovalGate.compute_payload_hash(selected_opt)
             decision = {
                 "approval_id": f"APP-{case.case_id[-8:]}",
                 "case_id": case.case_id,
@@ -178,7 +179,11 @@ class TestRuntimeContracts(unittest.TestCase):
                 "reviewer_name": "Priya Sharma",
                 "decision": "APPROVE",
                 "approved_action_ids": [a["action_id"] for a in selected_opt["actions"]],
-                "payload_hash": ApprovalGate.compute_payload_hash(selected_opt),
+                "payload_hash": p_hash,
+                "hmac_signature": manager.approval_gate.compute_hmac_signature(
+                    payload_hash=p_hash,
+                    reviewer_name="Priya Sharma",
+                ),
                 "comments": f"Approved {sid}",
                 "decided_at": "2026-11-21T14:15:00+05:30",
             }

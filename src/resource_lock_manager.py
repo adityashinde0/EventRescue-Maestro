@@ -82,6 +82,37 @@ class ResourceLockManager:
             })
             return True, None
 
+    def acquire_vendor_lock(
+        self,
+        case_id: str,
+        vendor_id: str,
+        pitch_id: str,
+        assigned_at: Optional[str] = None,
+    ) -> Tuple[bool, Optional[str]]:
+        """
+        Attempt to acquire an exclusive lock on relocating a vendor or pitch.
+        Returns (success, error_message).
+        """
+        with self._lock:
+            existing = self._vendor_reservations.get(vendor_id)
+            if existing and existing["case_id"] != case_id:
+                return (
+                    False,
+                    f"Resource Contention: Vendor '{vendor_id}' is already locked by Case '{existing['case_id']}' for pitch '{existing['pitch_id']}'.",
+                )
+            for vid, res in self._vendor_reservations.items():
+                if vid != vendor_id and res.get("pitch_id") == pitch_id and res["case_id"] != case_id:
+                    return (
+                        False,
+                        f"Resource Contention: Pitch '{pitch_id}' is already assigned to Vendor '{vid}' by Case '{res['case_id']}'.",
+                    )
+            self._vendor_reservations[vendor_id] = {
+                "case_id": case_id,
+                "pitch_id": pitch_id,
+                "assigned_at": assigned_at or datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            }
+            return True, None
+
     def release_case_locks(self, case_id: str):
         """Release all zone and vendor locks held by a resolved/escalated case."""
         with self._lock:

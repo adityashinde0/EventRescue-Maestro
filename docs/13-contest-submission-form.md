@@ -47,8 +47,8 @@ In alignment with contest requirements, EventRescue Maestro orchestrates 5 disti
 
 ### 5. Testing & Verification Summary
 - **Total Evaluation Scenarios:** 12/12 passed (Scenarios E-01 through E-12).
-- **Automated Test Suite:** 55/55 unit and integration tests passing (`python -m pytest`).
-- **Contract & Referential Integrity:** 54/54 schema and entity checks passing (`python scripts/verify_phase1_contracts.py`).
+- **Automated Test Suite:** 92/92 unit and integration tests passing (`python -m pytest`).
+- **Contract & Referential Integrity:** 66/66 schema and entity checks passing (`python scripts/verify_phase1_contracts.py`).
 - **Code Coverage:** 87% across 1,182 statements in `src/` (verified via `pytest --cov=src`).
 - **Automated CLI Runner:** End-to-end execution across all scenarios (`python scripts/run_event_rescue.py --all`).
 - **Frontend & Backend System Audit:** 100% operational (`python scripts/audit_frontend_and_backend.py`).

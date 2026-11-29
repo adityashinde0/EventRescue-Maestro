@@ -208,7 +208,7 @@ const SCENARIOS = {
     forecast: "14:12 – 15:40",
     signals: [
       { tag: "TELEMETRY INGEST", sev: "MEDIUM", sevClass: "sev-med", title: "Malformed packet", text: "Sensor payload contained unescaped control bytes and trailing comma." },
-      { tag: "REPAIR ENGINE", sev: "MEDIUM", sevClass: "sev-med", title: "JSON schema healed", text: "Repaired schema validated against contracts/incident-report.schema.json." },
+      { tag: "REPAIR ENGINE", sev: "MEDIUM", sevClass: "sev-med", title: "JSON schema healed", text: "Repaired schema validated against contracts/incident-submission.schema.json." },
       { tag: "OPERATIONAL STATE", sev: "LOW", sevClass: "sev-low", title: "Recovery normal", text: "Synthesized recovery plan safely progressed to human gate." }
     ],
     timeline: [
@@ -1201,7 +1201,35 @@ function setupEventListeners() {
     });
   }
 
-  // Request Info / Escalate
+  // Request Info
+  const btnRequestInfo = document.getElementById("cta-request-info");
+  if (btnRequestInfo) {
+    btnRequestInfo.addEventListener("click", () => {
+      soundFX.click();
+      const data = SCENARIOS[activeKey];
+      if (data) data.state = "Information requested (NeedsInformation)";
+      document.getElementById("tele-state").textContent = "Information requested";
+      updateResponseStatePill("Information requested (NeedsInformation)");
+      updateReviewBadge("Needs Info");
+      showToast("Information requested from field coordinators. Action dispatch safely paused.", "warning");
+    });
+  }
+
+  // Reject Plan
+  const btnReject = document.getElementById("cta-reject");
+  if (btnReject) {
+    btnReject.addEventListener("click", () => {
+      soundFX.warning();
+      const data = SCENARIOS[activeKey];
+      if (data) data.state = "Plan rejected by Event Lead";
+      document.getElementById("tele-state").textContent = "Plan rejected";
+      updateResponseStatePill("Plan rejected by Event Lead");
+      updateReviewBadge("Rejected");
+      showToast("Plan rejected. Zero unapproved actions dispatched; held resource reservations released.", "warning");
+    });
+  }
+
+  // Escalate
   const btnEscalate = document.getElementById("cta-escalate");
   if (btnEscalate) {
     btnEscalate.addEventListener("click", () => {

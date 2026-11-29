@@ -49,7 +49,13 @@ class RecoveryPlannerAgent:
             try:
                 raw_output = llm_invoker(self.system_prompt, user_prompt)
             except Exception as e:
-                return False, {}, f"LLM invocation failed: {str(e)}"
+                # REC-02: Structured fallback when LLM fails rather than failing immediately
+                raw_output = self._deterministic_synthesize(
+                    case_id=case_id,
+                    plan_version=plan_version,
+                    evidence_summary=evidence_summary,
+                    event_context=event_context,
+                )
         else:
             raw_output = self._deterministic_synthesize(
                 case_id=case_id,
@@ -62,13 +68,30 @@ class RecoveryPlannerAgent:
         parsed_json, parse_err = self._parse_json_safely(raw_output)
         if parse_err:
             if llm_invoker:
-                repaired_raw = llm_invoker(
-                    self.system_prompt,
-                    f"Your output was not valid JSON:\n{parse_err}\nReturn ONLY valid JSON matching recovery-plan.schema.json.",
-                )
-                parsed_json, parse_err = self._parse_json_safely(repaired_raw)
+                try:
+                    repaired_raw = llm_invoker(
+                        self.system_prompt,
+                        f"Your output was not valid JSON:\n{parse_err}\nReturn ONLY valid JSON matching recovery-plan.schema.json.",
+                    )
+                    parsed_json, parse_err = self._parse_json_safely(repaired_raw)
+                except Exception:
+                    raw_output = self._deterministic_synthesize(
+                        case_id=case_id,
+                        plan_version=plan_version,
+                        evidence_summary=evidence_summary,
+                        event_context=event_context,
+                    )
+                    parsed_json, parse_err = self._parse_json_safely(raw_output)
             if parse_err:
-                return False, {}, f"Planner Agent output malformed: {parse_err}"
+                raw_output = self._deterministic_synthesize(
+                    case_id=case_id,
+                    plan_version=plan_version,
+                    evidence_summary=evidence_summary,
+                    event_context=event_context,
+                )
+                parsed_json, parse_err = self._parse_json_safely(raw_output)
+                if parse_err:
+                    return False, {}, f"Planner Agent output malformed: {parse_err}"
 
         # 3. Validate against schema
         valid, schema_err = self.validator.validate_schema(parsed_json, "recovery-plan.schema.json")

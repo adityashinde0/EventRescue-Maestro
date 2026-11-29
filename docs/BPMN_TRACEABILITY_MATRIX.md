@@ -37,10 +37,10 @@ Every flow node in `maestro_workflow.bpmn` maps directly to concrete Python sour
 | BPMN Element ID | BPMN Element Name & Type | Lane Assignment | Concrete Python Class / Module | Concrete Method / Entry Point | Contracts & Invariants Enforced |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `StartEvent_IncidentReceived` | Start Event: Incident Ingested | `Lane_Coordinator` | `src.case_manager.CaseManager` | `ingest_incident()` | Ingests webhook / manual payload; assigns UUID `case_id` & `correlation_id` (Scenario E-01). |
-| `ServiceTask_NormalizeAndValidate` | Service Task: Normalize Payload & Deduplicate | `Lane_Coordinator` | `src.validator.Validator` | `validate_submission()` | Enforces `contracts/incident-submission.schema.json`; deduplicates matching submissions (Scenario E-11). |
-| `ServiceTask_EnrichContext` | Service Task: Enrich Context & Validate Freshness | `Lane_Orchestrator` | `src.case_manager.CaseManager`, `src.validator.Validator` | `enrich_and_validate()`, `validate_evidence_freshness()` | Matches synthetic fixtures (`events.json`, `venue_zones.json`); rejects stale evidence (Scenario E-05). |
-| `AgentTask_EvidenceSummarizer` | Service Task: Evidence Summarizer Agent | `Lane_Specialists` | `src.agents.evidence_summarizer.EvidenceSummarizerAgent` | `summarize()` | Prompt injection defense via boundary delimiters; conforms to `contracts/evidence-summary.schema.json` (Scenario E-04). |
-| `AgentTask_RecoveryPlanner` | Service Task: Recovery Planner Agent & Specialist Swarm | `Lane_Specialists` | `src.agents.recovery_planner.RecoveryPlannerAgent`, `src.agents.specialists.*` | `propose_plan()` | Calls 4 specialists (Triage, Crowd Safety, Logistics, Comms); produces DAG options conforming to `contracts/recovery-plan.schema.json` (Scenario E-01, E-06). |
+| `ServiceTask_NormalizeAndValidate` | Service Task: Normalize Payload & Deduplicate | `Lane_Coordinator` | `src.validator.Validator` | `validate_schema()` | Enforces `contracts/incident-submission.schema.json`; deduplicates matching submissions (Scenario E-11). |
+| `ServiceTask_EnrichContext` | Service Task: Enrich Context & Validate Freshness | `Lane_Orchestrator` | `src.case_manager.CaseManager`, `src.validator.Validator` | `enrich_and_validate()`, `check_evidence_freshness()` | Matches synthetic fixtures (`events.json`, `venue_zones.json`); rejects stale evidence (Scenario E-05). |
+| `AgentTask_EvidenceSummarizer` | Service Task: Evidence Summarizer Agent | `Lane_Specialists` | `src.agents.evidence_summarizer.EvidenceSummarizerAgent` | `run()` | Prompt injection defense via boundary delimiters; conforms to `contracts/evidence-summary.schema.json` (Scenario E-04). |
+| `AgentTask_RecoveryPlanner` | Service Task: Recovery Planner Agent & Specialist Swarm | `Lane_Specialists` | `src.agents.recovery_planner.RecoveryPlannerAgent`, `src.agents.specialists.*` | `run()` | Calls 4 specialists (Triage, Crowd Safety, Logistics, Comms); produces DAG options conforming to `contracts/recovery-plan.schema.json` (Scenario E-01, E-06). |
 | `Gateway_FeasibilityCheck` | Exclusive Gateway: Deterministic Feasibility Gate | `Lane_Orchestrator` | `src.validator.Validator` | `check_plan_feasibility()` | Validates capacity, ADA step-free access, 3-phase power, cumulative schedule collision, and DAG acyclicity (Scenarios E-02, E-03). |
 | `ServiceTask_EscalateInfeasible` | Service Task: Infeasibility Escalation Brief | `Lane_Orchestrator` | `src.escalation.EscalationManager` | `escalate_case()` | Constructs detailed rejection diagnosis; notifies Event Safety Director. |
 | `EndEvent_EscalatedInfeasible` | End Event: Escalated (Feasibility Blocked) | `Lane_Orchestrator` | `src.case_manager.CaseManager` | FSM terminal transition: `ESCALATED` | Terminal state `Escalated`; releases held resource locks; zero unapproved actions dispatched. |
@@ -51,12 +51,12 @@ Every flow node in `maestro_workflow.bpmn` maps directly to concrete Python sour
 | `Gateway_ApprovalDecision` | Exclusive Gateway: Approval Decision & Hash Lock | `Lane_Orchestrator` | `src.approval_gate.ApprovalGate` | `compute_payload_hash()`, `verify_approval()` | Validates RFC 8785 canonical SHA-256 payload lock and HMAC signature; rejects tampered edits (Scenario E-09). |
 | `EndEvent_PlanRejected` | End Event: Case Rejected by Event Lead | `Lane_Orchestrator` | `src.case_manager.CaseManager` | FSM terminal transition: `REJECTED` | Terminal state `Rejected`; releases resource reservations. |
 | `EndEvent_PlanEscalated` | End Event: Case Escalated by Event Lead | `Lane_Orchestrator` | `src.case_manager.CaseManager` | FSM terminal transition: `ESCALATED` | Terminal state `Escalated`; transitions case to senior incident commander. |
-| `SubProcess_ExecuteActionDAG` | SubProcess: Controlled Action Execution (DAG Order) | `Lane_Adapters` | `src.mock_adapters.MockActionEngine` | `execute_dag_plan()` | Partitions actions into topological waves (Kahn's algorithm); executes waves with retry & jitter (Scenarios E-01, E-07). |
-| `ErrorBoundary_ExecutionFailure` | Boundary Error Event: Adapter Permanent Failure | `Lane_Adapters` | `src.mock_adapters.MockActionEngine` | `execute_dag_plan()` error handler | Intercepts permanent HTTP 500/503 exhaustion; trips downstream circuit breaker (Scenario E-08). |
+| `SubProcess_ExecuteActionDAG` | SubProcess: Controlled Action Execution (DAG Order) | `Lane_Adapters` | `src.mock_adapters.MockActionEngine` | `execute_plan()` | Partitions actions into topological waves (Kahn's algorithm); executes waves with retry & jitter (Scenarios E-01, E-07). |
+| `ErrorBoundary_ExecutionFailure` | Boundary Error Event: Adapter Permanent Failure (`ERR_SIMULATED_FAILURE`) | `Lane_Adapters` | `src.mock_adapters.MockActionEngine` | `execute_plan()` error handler | Intercepts permanent HTTP 500/503 exhaustion; trips downstream circuit breaker (Scenario E-08). |
 | `ServiceTask_SagaCompensation` | Service Task: Reverse Topological Saga Rollback | `Lane_Adapters` | `src.mock_adapters.MockActionEngine` | `compensate_completed_actions()` | Executes compensating rollback actions (`COMP-ACT-*`) in reverse topological order (Scenario E-08 Saga pattern). |
 | `EndEvent_SafelyEscalated` | End Event: Safely Escalated (Compensated) | `Lane_Adapters` | `src.case_manager.CaseManager` | FSM terminal transition: `ESCALATED` | Terminal state `Escalated`; system state restored to consistent baseline. |
-| `ServiceTask_GenerateAuditReport` | Service Task: Post-Mortem Report & Ledger Export | `Lane_Coordinator` | `src.incident_report`, `src.audit_logger.AuditLogger` | `render_post_mortem_report()`, `export_markdown()` | Compiles immutable append-only audit trail conforming to `contracts/case-audit-trail.schema.json`. |
-| `EndEvent_CaseResolved` | End Event: Case Resolved & Event Stabilized | `Lane_Coordinator` | `src.case_manager.CaseManager` | `resolve_case()` | FSM terminal transition: `RESOLVED`; releases resource locks (Scenario E-01). |
+| `ServiceTask_GenerateAuditReport` | Service Task: Post-Mortem Report & Ledger Export | `Lane_Coordinator` | `src.incident_report`, `src.audit_logger.AuditLogger` | `render_post_mortem_report()` | Compiles immutable append-only audit trail conforming to `contracts/case-audit-trail.schema.json`. |
+| `EndEvent_CaseResolved` | End Event: Case Resolved & Event Stabilized | `Lane_Coordinator` | `src.case_manager.CaseManager` | `execute_plan()` | FSM terminal transition: `RESOLVED`; releases resource locks (Scenario E-01). |
 
 ---
 
@@ -108,8 +108,8 @@ Gateways enforce formal condition expressions (`tFormalExpression`) and explicit
 
 All 21 flow node shapes and 5 swimlanes are represented with exact 2D coordinate geometry in `maestro_workflow.bpmn`:
 - **Diagram Plane ID:** `BPMNPlane_EventRescue` (referenced to `Collaboration_EventRescue`).
-- **Total BPMN Shapes:** 27 distinct `<bpmndi:BPMNShape>` elements with `dc:Bounds` (1 participant pool + 5 lanes + 21 activities, gateways, boundary events, and end events).
-- **Total BPMN Edges:** 19 `<bpmndi:BPMNEdge>` elements with complete `di:waypoint` routes.
+- **Total BPMN Shapes:** 28 distinct `<bpmndi:BPMNShape>` elements with `dc:Bounds` (1 participant pool + 5 lanes + 22 activities, gateways, boundary events, and end events).
+- **Total BPMN Edges:** 21 `<bpmndi:BPMNEdge>` elements with complete `di:waypoint` routes.
 - **Specification Validation:** Strict conformance to ISO/IEC 19510 OMG BPMN 2.0 XML Schema; clean parsing with standard XML parsers (`xml.etree.ElementTree`).
 
 ---

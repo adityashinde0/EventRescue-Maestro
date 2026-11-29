@@ -32,12 +32,16 @@ def test_web_endpoints(base_url: str = "http://localhost:8000", check_security_h
         ("/assets/diorama-artwork-clean.jpg", 200, ("image/jpeg",)),
         ("/favicon.svg", 200, ("image/svg+xml",)),
         ("/favicon.ico", 200, ("image/x-icon", "image/vnd.microsoft.icon", "image/ico")),
+        ("/api/health", 200, ("application/json",)),
     ]
+
+    proxy_handler = urllib.request.ProxyHandler({})
+    opener = urllib.request.build_opener(proxy_handler)
 
     for path, expected_status, expected_ctypes in endpoints:
         url = base_url.rstrip("/") + path
         try:
-            with urllib.request.urlopen(url, timeout=3) as res:
+            with opener.open(url, timeout=3) as res:
                 status = res.status
                 body = res.read()
                 length = len(body)
