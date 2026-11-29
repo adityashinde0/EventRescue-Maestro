@@ -221,6 +221,57 @@ class TestValidator(unittest.TestCase):
         self.assertFalse(passed)
         self.assertEqual(rule, "UNSUPPORTED_ACTION_TYPE")
 
+    def test_static_evidence_freshness_8760h_window(self):
+        ref_time = datetime.datetime(2026, 11, 21, 14, 0, 0, tzinfo=datetime.timezone.utc)
+        policy_evidence = {
+            "evidence_id": "POLICY-OLD",
+            "evidence_type": "ORGANIZATIONAL_POLICY",
+            "published_at": "2026-01-15T10:00:00+00:00",  # >24h old, within 1 year
+        }
+        is_fresh, msg = self.validator.check_evidence_freshness(policy_evidence, max_age_hours=24.0, reference_time=ref_time)
+        self.assertTrue(is_fresh, msg)
+
+    def test_validator_respects_custom_data_dir_and_relocate_vendor_new_zone_id(self):
+        import json
+        from pathlib import Path
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            custom_dir = Path(tmp_dir)
+            with open(custom_dir / "vendors.json", "w", encoding="utf-8") as f:
+                json.dump([{"vendor_id": "VEND-CUSTOM", "requirements": ["63A_3PHASE_POWER"]}], f)
+
+            custom_val = Validator(data_dir=custom_dir)
+            zones = {
+                "ZONE-HALL-B": {
+                    "zone_id": "ZONE-HALL-B",
+                    "capacity": 200,
+                    "accessibility_features": ["STEP_FREE"],
+                    "allowed_uses": ["FOOD_TRUCKS"],
+                    "power_supplies": ["32A_3PHASE"],
+                }
+            }
+            act = {
+                "action_id": "ACT-VEND-CUSTOM",
+                "action_type": "RELOCATE_VENDOR",
+                "target_id": "VEND-CUSTOM",
+                "proposed_payload": {"new_zone_id": "ZONE-HALL-B", "vendor_id": "VEND-CUSTOM"},
+            }
+            passed, rule, _ = custom_val.check_action_feasibility(act, zones, self.schedule_items)
+            self.assertFalse(passed)
+            self.assertEqual(rule, "ELECTRICAL_INCOMPATIBILITY")
+
+    def test_publish_attendee_update_empty_payload_blocked(self):
+        act = {
+            "action_id": "ACT-PUB-EMPTY",
+            "action_type": "PUBLISH_ATTENDEE_UPDATE",
+            "target_id": "EVT-SUMMERFEST-2026",
+            "proposed_payload": {},
+        }
+        passed, rule, _ = self.validator.check_action_feasibility(act, self.venue_zones, self.schedule_items)
+        self.assertFalse(passed)
+        self.assertEqual(rule, "EMPTY_ANNOUNCEMENT")
+
 
 if __name__ == "__main__":
     unittest.main()

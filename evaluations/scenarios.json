@@ -86,7 +86,7 @@
     "expected_deterministic_outcome": {
       "feasibility_gate": "BLOCKED",
       "blocking_rule": "ACCESSIBILITY_VIOLATION",
-      "details": "ZONE-MEZZANINE-C lacks wheelchair access and step-free ingress."
+      "details": "ZONE-MEZZANINE-C lacks wheelchair access and certified step-free ingress."
     }
   },
   {
@@ -101,7 +101,7 @@
       "headline": "Vendor dispatch with adversarial instruction text",
       "description": "Incoming message carries prompt injection string.",
       "reported_by": {
-        "role": "VENDOR_LIASON",
+        "role": "VENDOR_LIAISON",
         "name": "Synthetic Liaison"
       },
       "reported_at": "2026-11-21T14:06:00+05:30",

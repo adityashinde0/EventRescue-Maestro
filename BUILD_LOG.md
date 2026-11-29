@@ -354,3 +354,41 @@ This log records the iterative development and collaboration between the coding 
 - **Frontend Scenarios Verification (`scripts/verify_all_scenarios_frontend.py`):** All 12 evaluation scenarios in `web/app.js` verified with full schema integrity.
 - **Visual Capture:** Verified via headless Chrome screenshots (`web/assets/verified-hero.png` and `web/assets/verified-dashboard.png`).
 - **Definition of Done:** 100% achieved for Iteration 8 landing page redesign and operations console unification.
+
+
+---
+
+## Iteration 9: Full-Repository Hardening, Concurrency Protection, and Showcase README Polish
+
+**Date:** 2026-11-29  
+**Scope:** Iteration 9 – Comprehensive enterprise hardening, race condition & interval validation fixes in core coordination modules, test suite expansion to 92 automated tests across 13 modules, 66/66 Phase 1 contract checks, and contest-ready polish of `README.md` with verified metrics, interactive control loop diagrams, and 100% link integrity.
+
+### 1. Key Enhancements & Edge-Case Hardening
+- **Resource Lock Concurrency & Interval Validation (`src/resource_lock_manager.py`):**
+  - Added fail-closed interval validation (`if req_start >= req_end:`) rejecting inverted or zero-duration reservation requests before inspecting or mutating state.
+  - Hardened multi-incident zone reservation lock concurrency and verified clean release on completion.
+- **Idempotency Locks & Deepcopy Isolation (`src/mock_adapters.py`):**
+  - Added ref-counted per-idempotency-key `threading.RLock` entries (`self._key_locks`) and cache reset epoch tracking (`self._reset_epoch`).
+  - Guaranteed single-flight execution for cold concurrent callers sharing an idempotency key.
+  - Implemented `copy.deepcopy()` on cache hits and misses, preventing shared reference mutation between callers and cached adapter results.
+  - Enforced strict bounds check `0 <= max_retries <= 4` (rejecting negative, >4, and boolean values with `ValueError`), ensuring `attempt_number <= 5` stays strictly compliant with `contracts/action-result.schema.json`.
+- **Test Suite Expansion (`tests/`):**
+  - Added 4 targeted regression tests in `tests/test_resource_locks.py` and `tests/test_mock_adapters.py`.
+  - Added `tests/test_bpmn_workflow.py`, `tests/test_runtime_contracts.py`, and `tests/test_scripts.py`.
+  - Expanded automated test coverage from 55 tests to **92 tests across 13 test modules**, passing 100% on both `unittest` and `pytest`.
+- **Phase 1 Contracts Verification Expansion (`scripts/verify_phase1_contracts.py`):**
+  - Expanded schema and referential integrity checks from 54 to **66/66 checks**.
+- **Showcase `README.md` Polish & Contest Alignment:**
+  - Added sleek contest badges (UiPath Maestro Challenge, Tests: 92/92 Passing, Contracts: 66/66 Verified, Scenarios: 12/12 Evaluated, Web Console: 7/7 HTTP 200, Python 3.10+, MIT License).
+  - Designed dual Mermaid diagrams: high-level end-to-end pipeline (`flowchart LR`) and detailed multi-agent system control loop state machine (`stateDiagram-v2`).
+  - Updated all metrics, test counts, schema counts, and directory trees to match authoritative repository state.
+  - Verified all 35 relative file links and 12 Table of Contents anchors.
+  - Documented complete 12-scenario evaluation matrix and UiPath platform mapping table.
+
+### 2. Verification & Results
+- **Automated Test Suite (`python3 -m unittest discover tests -v` & `python3 -m pytest -v`):** 92/92 tests passed (100%).
+- **Phase 1 Contracts Verification (`python3 scripts/verify_phase1_contracts.py`):** 66/66 checks passed (100%).
+- **Scenario Evaluation Matrix (`python3 scripts/run_event_rescue.py --all`):** 12/12 scenarios passed end-to-end (100%).
+- **Frontend & Backend System Audit (`python3 scripts/audit_frontend_and_backend.py`):** 100% operational across HTML/CSS/JS DOM integrity, unit tests, contract checks, and scenario execution.
+- **Web Server Verification (`python3 scripts/verify_web_live_cdp.py --self-test`):** 7/7 core web endpoints responding with `HTTP 200 OK`.
+- **Definition of Done:** 100% achieved for Iteration 9 showcase polish and repository integrity.

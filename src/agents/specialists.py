@@ -7,7 +7,7 @@ Decomposes recovery planning into specialized functional modules:
 4. Crisis Communications & Notification Specialist
 """
 
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional
 
 
 class TriageSpecialistAgent:
@@ -58,7 +58,7 @@ class CrowdSafetySpecialistAgent:
                 continue
 
             allowed = z.get("allowed_uses", [])
-            if required_use not in allowed and "BACKUP_STAGE" not in allowed and "PERFORMANCES" not in allowed:
+            if required_use not in allowed and "BACKUP_STAGE" not in allowed:
                 continue
 
             candidate_zones.append({
@@ -118,10 +118,13 @@ class CommunicationsSpecialistAgent:
         self,
         relocation_zone_name: str,
         slot_title: str,
+        event_name: str = "Riverside Summerfest",
+        advisory_reason: Optional[str] = None,
     ) -> Dict[str, Any]:
+        reason = advisory_reason or f"Due to approaching rain, {slot_title} has been moved indoors to {relocation_zone_name}. All tickets honored. Full step-free access available."
         return {
-            "sms_headline": f"Riverside Summerfest Weather Advisory: {slot_title} moved to {relocation_zone_name}",
-            "sms_body": f"Due to approaching rain, {slot_title} has been moved indoors to {relocation_zone_name}. All tickets honored. Full step-free access available.",
-            "pa_script": f"Attention Riverside Summerfest attendees: Please proceed calmly to {relocation_zone_name} for the performance of {slot_title}.",
+            "sms_headline": f"{event_name} Advisory: {slot_title} moved to {relocation_zone_name}",
+            "sms_body": reason,
+            "pa_script": f"Attention {event_name} attendees: Please proceed calmly to {relocation_zone_name} for {slot_title}.",
             "target_channels": ["SMS_ALERT", "APP_BANNER", "PUBLIC_PA"],
         }

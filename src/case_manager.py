@@ -46,7 +46,7 @@ class Case:
 class CaseManager:
     def __init__(self, data_dir: Optional[Path] = None):
         self.data_dir = data_dir or DATA_DIR
-        self.validator = Validator()
+        self.validator = Validator(data_dir=self.data_dir)
         self.approval_gate = ApprovalGate(self.validator)
         self.action_engine = MockActionEngine()
         self.evidence_agent = EvidenceSummarizerAgent(self.validator)
@@ -155,6 +155,16 @@ class CaseManager:
             safe_eref = Path(eref).name
             efile = (evidence_dir / f"{safe_eref}.json").resolve()
             if not efile.is_relative_to(evidence_dir.resolve()) or not efile.exists():
+                case.state = "NeedsInformation"
+                case.audit_logger.log(
+                    event_type="VALIDATION_FAILED",
+                    actor_type="SYSTEM",
+                    actor_id="ORCHESTRATOR",
+                    from_state="Enriched",
+                    to_state="NeedsInformation",
+                    reason=f"Evidence file not found: {eref}",
+                    details={"missing_evidence_ref": eref},
+                )
                 return False, f"Evidence file not found: {eref}"
 
             with open(efile, "r", encoding="utf-8") as f:
@@ -340,6 +350,7 @@ class CaseManager:
         if case.state not in ALLOWED_APPROVAL_PRE_STATES:
             return False, f"Invalid state transition: Cannot approve case in '{case.state}' state"
 
+        old_state = case.state
         selected_opt_id = approval_decision.get("selected_option_id")
         matching_opt = next(
             (o for o in case.active_plan.get("options", []) if o.get("option_id") == selected_opt_id),
@@ -360,7 +371,7 @@ class CaseManager:
                 event_type="APPROVAL_DECIDED",
                 actor_type="HUMAN",
                 actor_id=approval_decision.get("reviewer_name", "UNKNOWN"),
-                from_state="AwaitingApproval",
+                from_state=old_state,
                 to_state=case.state,
                 reason=f"Approval verification rejected: {err}",
                 details={"decision": approval_decision.get("decision"), "error": err},
@@ -369,23 +380,35 @@ class CaseManager:
 
         # Item 4.1: Concurrency Resource Lock Acquisition
         approved_actions = approval_decision.get("approved_action_ids", [])
+        acquired_lock = False
         for act in matching_opt.get("actions", []):
             if act.get("action_id") in approved_actions:
                 if act.get("action_type") == "MOVE_SCHEDULE_ITEM":
                     pld = act.get("proposed_payload", {})
-                    zid = pld.get("to_zone_id")
-                    sid = pld.get("schedule_item_id")
+                    zid = pld.get("to_zone_id") or pld.get("new_zone_id")
+                    sid = pld.get("schedule_item_id") or act.get("target_id")
                     if zid and sid:
                         start_at = "2026-11-21T15:00:00+05:30"
                         end_at = "2026-11-21T17:30:00+05:30"
                         if case.event_context and "schedule" in case.event_context:
                             sched_data = case.event_context["schedule"]
-                            items = sched_data.get("schedule_items", []) if isinstance(sched_data, dict) else []
-                            for slot in items:
-                                if slot.get("schedule_item_id") == sid:
-                                    start_at = slot.get("start_at", start_at)
-                                    end_at = slot.get("end_at", end_at)
-                                    break
+                            slot = None
+                            if isinstance(sched_data, dict):
+                                if sid in sched_data and isinstance(sched_data[sid], dict):
+                                    slot = sched_data[sid]
+                                else:
+                                    for item in sched_data.get("schedule_items", []):
+                                        if isinstance(item, dict) and item.get("schedule_item_id") == sid:
+                                            slot = item
+                                            break
+                            elif isinstance(sched_data, list):
+                                for item in sched_data:
+                                    if isinstance(item, dict) and item.get("schedule_item_id") == sid:
+                                        slot = item
+                                        break
+                            if slot:
+                                start_at = slot.get("start_at", start_at)
+                                end_at = slot.get("end_at", end_at)
                         ok_lock, lock_err = self.lock_manager.acquire_zone_lock(
                             case_id=case.case_id,
                             zone_id=zid,
@@ -394,6 +417,8 @@ class CaseManager:
                             end_at=end_at,
                         )
                         if not ok_lock:
+                            if acquired_lock:
+                                self.lock_manager.release_case_locks(case.case_id)
                             case.audit_logger.log(
                                 event_type="RESOURCE_LOCK_REJECTED",
                                 actor_type="SYSTEM",
@@ -404,6 +429,7 @@ class CaseManager:
                                 details={"error": lock_err, "zone_id": zid, "slot_id": sid},
                             )
                             return False, f"Resource Contention: {lock_err}"
+                        acquired_lock = True
 
         case.approval_decision = approval_decision
         case.state = "Approved"
@@ -425,7 +451,6 @@ class CaseManager:
         if case.state != "Approved":
             raise ValueError(f"Cannot execute plan in state '{case.state}'. Case must be 'Approved'.")
 
-        case.state = "Executing"
         selected_opt_id = case.approval_decision["selected_option_id"]
         matching_opt = next(
             o for o in case.active_plan["options"] if o["option_id"] == selected_opt_id
@@ -433,6 +458,20 @@ class CaseManager:
 
         approved_ids = set(case.approval_decision.get("approved_action_ids", []))
         actions_to_run = [a for a in matching_opt["actions"] if a["action_id"] in approved_ids]
+
+        case.state = "Executing"
+        case.audit_logger.log(
+            event_type="ACTION_DISPATCHED",
+            actor_type="SYSTEM",
+            actor_id="ORCHESTRATOR",
+            from_state="Approved",
+            to_state="Executing",
+            reason=f"Dispatching {len(actions_to_run)} approved action(s) to execution engine",
+            details={
+                "selected_option_id": selected_opt_id,
+                "approved_action_ids": [a["action_id"] for a in actions_to_run],
+            },
+        )
 
         # Item 4.3: Validate DAG Dependency Closure
         for act in actions_to_run:
@@ -503,6 +542,15 @@ class CaseManager:
                 )
             else:
                 case.state = "PartiallyResolved"
+                case.audit_logger.log(
+                    event_type="CASE_PARTIALLY_RESOLVED",
+                    actor_type="SYSTEM",
+                    actor_id="ORCHESTRATOR",
+                    from_state=old_state,
+                    to_state="PartiallyResolved",
+                    reason="Execution completed with partial action resolution and skipped downstream dependencies",
+                    details={"results": results},
+                )
 
         return all_success, results
 
@@ -535,28 +583,79 @@ class CaseManager:
         reviewer_comments: str = "Plan edited by operator; resubmitted for revalidation.",
     ) -> Tuple[bool, Optional[str]]:
         """
-        Step 9 (Branch): Human edits the plan. Bumps plan_version, invalidates prior approval, and revalidates feasibility.
+        Step 9 (Branch): Human edits the plan. Bumps plan_version, invalidates prior approval, releases locks, and revalidates feasibility.
         """
         old_state = case.state
+        self.lock_manager.release_case_locks(case.case_id)
         case.plan_version += 1
-        updated_plan["plan_version"] = case.plan_version
+        candidate_plan = json.loads(json.dumps(updated_plan))
+        candidate_plan["plan_version"] = case.plan_version
         case.approval_decision = None  # Invalidate prior approval
+        case.state = "Analyzed"
 
         case.audit_logger.log(
             event_type="APPROVAL_DECIDED",
             actor_type="HUMAN",
             actor_id="OPERATIONS_REVIEWER",
             from_state=old_state,
-            to_state="PlanReady",
+            to_state="Analyzed",
             reason=f"Plan edited; bumped to version {case.plan_version}. Previous approvals invalidated.",
-            details={"new_version": case.plan_version, "comments": reviewer_comments},
+            details={"decision": "EDIT_AND_RESUBMIT", "new_version": case.plan_version, "comments": reviewer_comments},
         )
 
-        passed, violations = self.check_plan_feasibility(case, updated_plan)
+        passed, violations = self.check_plan_feasibility(case, candidate_plan)
         if not passed:
             return False, f"Edited plan failed feasibility with {len(violations)} violations."
 
         return True, None
+
+    def request_information(
+        self,
+        case: Case,
+        reviewer_name: str = "OPERATIONS_REVIEWER",
+        reason: str = "Additional field verification requested before approval.",
+    ) -> Tuple[bool, str]:
+        """
+        Step 9 (Branch): Reviewer selects REQUEST_INFORMATION; pauses approval and releases locks.
+        """
+        old_state = case.state
+        self.lock_manager.release_case_locks(case.case_id)
+        case.approval_decision = None
+        case.state = "NeedsInformation"
+        case.audit_logger.log(
+            event_type="INFORMATION_REQUESTED",
+            actor_type="HUMAN",
+            actor_id=reviewer_name,
+            from_state=old_state,
+            to_state="NeedsInformation",
+            reason=reason,
+            details={"decision": "REQUEST_INFORMATION", "plan_version": case.plan_version},
+        )
+        return True, reason
+
+    def reject_case(
+        self,
+        case: Case,
+        reviewer_name: str = "EVENT_LEAD",
+        reason: str = "Recovery plan rejected by reviewer; no actions dispatched.",
+    ) -> Tuple[bool, str]:
+        """
+        Step 9 (Branch): Reviewer selects REJECT; closes plan without execution and releases locks.
+        """
+        old_state = case.state
+        self.lock_manager.release_case_locks(case.case_id)
+        case.approval_decision = None
+        case.state = "Rejected"
+        case.audit_logger.log(
+            event_type="CASE_REJECTED",
+            actor_type="HUMAN",
+            actor_id=reviewer_name,
+            from_state=old_state,
+            to_state="Rejected",
+            reason=reason,
+            details={"decision": "REJECT", "plan_version": case.plan_version},
+        )
+        return True, reason
 
     def handle_approval_timeout(
         self,

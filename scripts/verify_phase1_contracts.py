@@ -5,9 +5,10 @@ Validates all schemas, synthetic fixtures, and reference integrity.
 """
 
 import json
-import os
-import sys
 from pathlib import Path
+import sys
+
+from jsonschema import Draft202012Validator
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -23,15 +24,18 @@ def run_verification():
     passed_checks = 0
     total_checks = 0
 
-    # 1. Verify JSON syntax of all contracts
+    # 1. Verify JSON syntax and Draft 2020-12 meta-schema validity of all contracts
     contracts_dir = ROOT_DIR / "contracts"
     print("\n[1] Checking JSON Schemas in contracts/ ...")
-    schema_files = list(contracts_dir.glob("*.json"))
+    schema_files = sorted(contracts_dir.glob("*.json"))
+    loaded_schemas = {}
     for sf in schema_files:
         total_checks += 1
         try:
             data = load_json(sf)
             assert "$schema" in data or "type" in data or "properties" in data
+            Draft202012Validator.check_schema(data)
+            loaded_schemas[sf.name] = data
             print(f"  [OK] {sf.name}")
             passed_checks += 1
         except Exception as e:
@@ -55,7 +59,7 @@ def run_verification():
     # 3. Verify granular evidence fixtures
     evidence_dir = synthetic_dir / "evidence"
     print("\n[3] Checking Evidence Artifacts in synthetic-data/evidence/ ...")
-    evidence_files = list(evidence_dir.glob("*.json"))
+    evidence_files = sorted(evidence_dir.glob("*.json"))
     loaded_evidence = {}
     for ef in evidence_files:
         total_checks += 1
@@ -112,9 +116,22 @@ def run_verification():
         else:
             print(f"  [FAIL] Vendor {vend['vendor_id']} references unknown zone: {v_zid}")
 
-    # Evidence Ref integrity from scenarios
+    # Evidence Ref integrity & incident-submission schema validation from scenarios
+    submission_validator = (
+        Draft202012Validator(loaded_schemas["incident-submission.schema.json"])
+        if "incident-submission.schema.json" in loaded_schemas
+        else None
+    )
     for sc in scenarios:
         if "input_submission" in sc:
+            if submission_validator is not None:
+                total_checks += 1
+                try:
+                    submission_validator.validate(sc["input_submission"])
+                    passed_checks += 1
+                except Exception as e:
+                    print(f"  [FAIL] Scenario {sc['scenario_id']} input_submission schema invalid: {e}")
+
             for eref in sc["input_submission"].get("evidence_refs", []):
                 total_checks += 1
                 if eref in loaded_evidence:

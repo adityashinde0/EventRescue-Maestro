@@ -92,8 +92,7 @@ html {
 }
 
 body,
-body.dark-obsidian-theme,
-body.light-saas-theme {
+body.dark-obsidian-theme {
   background-color: var(--bg-hero);
   color: var(--text-main);
   font-family: var(--font-sans);
@@ -581,8 +580,8 @@ body.light-saas-theme {
   font-weight: 700;
   letter-spacing: 0.08em;
   background-color: var(--brand-maestro-subtle);
-  border: 1px solid rgba(224, 93, 56, 0.32);
-  color: var(--brand-maestro);
+  border: 1px solid rgba(224, 93, 56, 0.36);
+  color: #EF7450;
   padding: 0.18rem 0.5rem;
   border-radius: 4px;
   margin-left: 0.45rem;
@@ -624,8 +623,11 @@ body.light-saas-theme {
   border-radius: 7px;
   cursor: pointer;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-  min-width: 220px;
+  flex: 1 1 auto;
+  min-width: 0;
   max-width: 290px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .scenario-select:hover,
@@ -654,9 +656,9 @@ body.light-saas-theme {
   gap: 0.45rem;
   min-width: 218px;
   height: 34px;
-  background-color: #C84B28;
+  background-color: #B23918;
   color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   padding: 0 0.9rem;
   border-radius: 7px;
   font-family: var(--font-sans);
@@ -672,24 +674,26 @@ body.light-saas-theme {
   display: inline-block;
   min-width: 138px;
   text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .btn-run-sim:hover:not(:disabled) {
-  background-color: #D85833;
-  border-color: rgba(255, 255, 255, 0.22);
-  box-shadow: 0 2px 10px rgba(200, 75, 40, 0.35);
+  background-color: #C0401D;
+  border-color: rgba(255, 255, 255, 0.26);
+  box-shadow: 0 2px 10px rgba(178, 57, 24, 0.4);
 }
 
 .btn-run-sim:active:not(:disabled) {
-  background-color: #B44121;
+  background-color: #9D3012;
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.38);
 }
 
 .btn-run-sim.is-simulating,
 .btn-run-sim:disabled {
-  background-color: #9A3B20;
+  background-color: #8E3016;
   border-color: rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.92);
   cursor: wait;
   box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.3);
 }
@@ -835,6 +839,7 @@ body.light-saas-theme {
   color: var(--text-muted);
   text-decoration: none;
   white-space: nowrap;
+  overflow: hidden;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
@@ -843,6 +848,8 @@ body.light-saas-theme {
 }
 
 .nav-link > span:first-of-type {
+  flex: 1 1 auto;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -859,8 +866,8 @@ body.light-saas-theme {
 
 .nav-link.active {
   background-color: var(--brand-maestro-subtle);
-  color: var(--brand-maestro);
-  border-color: rgba(224, 93, 56, 0.28);
+  color: #EF7450;
+  border-color: rgba(224, 93, 56, 0.32);
   font-weight: 700;
 }
 
@@ -992,6 +999,10 @@ body.light-saas-theme {
   white-space: nowrap;
 }
 
+.telemetry-bar-info strong.text-over {
+  color: #F0737E;
+}
+
 .telemetry-track {
   height: 6px;
   background-color: rgba(255, 255, 255, 0.12);
@@ -1004,6 +1015,11 @@ body.light-saas-theme {
   height: 100%;
   background: linear-gradient(90deg, #3BB385 0%, #D99B26 100%);
   border-radius: 9999px;
+  transition: width 0.25s ease;
+}
+
+.telemetry-fill.fill-over {
+  background: linear-gradient(90deg, #D99B26 0%, #DC4C58 100%);
 }
 
 .sidebar-health-list {
@@ -1246,13 +1262,6 @@ body.light-saas-theme {
   background-color: #D99B26;
 }
 
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: var(--brand-maestro);
-}
-
 .last-updated {
   display: inline-flex;
   align-items: center;
@@ -1362,7 +1371,7 @@ body.light-saas-theme {
   font-size: 0.65rem;
   font-weight: 800;
   letter-spacing: 0.06em;
-  color: var(--alert-red);
+  color: #F0737E;
 }
 
 .sub-id-pill {
@@ -1487,6 +1496,7 @@ body.light-saas-theme {
   align-items: flex-start;
   gap: 0.2rem;
   min-width: 0;
+  overflow: hidden;
   flex: 1;
 }
 
@@ -1507,11 +1517,14 @@ body.light-saas-theme {
 
 .signal-tag {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.63rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--text-dim);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
   line-height: 1.25;
 }
 
@@ -1565,13 +1578,15 @@ body.light-saas-theme {
 .card-box-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
+  flex-wrap: nowrap;
   gap: 0.75rem;
   margin-bottom: 0.85rem;
 }
 
 .card-box-header > div {
   min-width: 0;
+  overflow: hidden;
   flex: 1;
 }
 
@@ -1770,7 +1785,37 @@ body.light-saas-theme {
   padding: 0.22rem 0.55rem;
   border-radius: 5px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  min-width: 0;
   flex-shrink: 0;
+}
+
+.review-status-pill.review-pill-approved,
+.review-status-pill.review-pill-resolved {
+  background-color: rgba(46, 158, 115, 0.14);
+  border-color: rgba(46, 158, 115, 0.34);
+  color: #4BB88E;
+}
+
+.review-status-pill.review-pill-blocked,
+.review-status-pill.review-pill-rejected {
+  background-color: rgba(220, 76, 88, 0.14);
+  border-color: rgba(220, 76, 88, 0.35);
+  color: #F0737E;
+}
+
+.review-status-pill.review-pill-escalated {
+  background-color: rgba(224, 93, 56, 0.14);
+  border-color: rgba(224, 93, 56, 0.35);
+  color: #EF7450;
+}
+
+.review-status-pill.review-pill-info {
+  background-color: rgba(100, 168, 209, 0.14);
+  border-color: rgba(100, 168, 209, 0.35);
+  color: #7CB8E0;
 }
 
 .dot-amber,
@@ -1879,7 +1924,7 @@ body.light-saas-theme {
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.35rem 0.75rem;
+  gap: 0.3rem 0.75rem;
   font-size: 0.72rem;
   color: var(--text-muted);
   padding-top: 0.15rem;
@@ -1890,47 +1935,75 @@ body.light-saas-theme {
   font-size: 0.7rem;
   color: var(--cyber-cyan);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
 }
 
 .mono { font-family: var(--font-mono); }
 
-/* Decision Buttons */
+/* Decision Buttons (5 Human Approval Contract Decisions) */
 .decision-buttons-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: stretch;
   gap: 0.5rem;
   margin-top: auto;
   padding-top: 0.65rem;
 }
 
-.btn-decision-primary {
+.btn-decision-primary,
+.btn-decision-secondary,
+.btn-decision-tertiary,
+.btn-decision-danger,
+.btn-decision-warning {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  align-self: stretch;
   gap: 0.38rem;
-  height: 38px;
+  min-height: 38px;
   font-family: inherit;
-  background-color: #257D5B;
-  color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 0 0.65rem;
+  padding: 0.45rem 0.65rem;
   border-radius: 7px;
   font-size: 0.76rem;
-  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 0 12px rgba(37, 125, 91, 0.28);
+  user-select: none;
+  -webkit-user-select: none;
+  outline-offset: 2px;
+  vertical-align: middle;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
+.decision-buttons-row .btn-decision-primary,
+.decision-buttons-row .btn-decision-secondary {
+  grid-column: span 3;
+}
+
+.decision-buttons-row .btn-decision-tertiary,
+.decision-buttons-row .btn-decision-danger,
+.decision-buttons-row .btn-decision-warning {
+  grid-column: span 2;
+}
+
+.btn-decision-primary {
+  background-color: #1F6E50;
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-weight: 700;
+  box-shadow: 0 0 12px rgba(31, 110, 80, 0.28);
+}
+
 .btn-decision-primary:hover {
-  background-color: #2EA879;
-  border-color: rgba(255, 255, 255, 0.2);
-  box-shadow: 0 0 18px rgba(46, 168, 121, 0.42);
+  background-color: #257D5B;
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 0 18px rgba(37, 125, 91, 0.42);
 }
 
 .btn-decision-primary:active {
-  background-color: #206E50;
+  background-color: #195B42;
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.4);
 }
 
@@ -1943,34 +2016,22 @@ body.light-saas-theme {
 }
 
 .btn-decision-primary.btn-blocked:hover {
-  background-color: rgba(220, 76, 88, 0.12);
-  border-color: rgba(220, 76, 88, 0.52);
+  background-color: rgba(220, 76, 88, 0.14);
+  border-color: rgba(220, 76, 88, 0.55);
   color: #FFA5AE;
   box-shadow: none;
 }
 
 .btn-decision-primary.btn-blocked:active {
-  background-color: rgba(220, 76, 88, 0.18);
+  background-color: rgba(220, 76, 88, 0.2);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
 }
 
 .btn-decision-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.38rem;
-  height: 38px;
-  font-family: inherit;
   background-color: var(--bg-card-elevated);
   border: 1px solid var(--border-subtle);
   color: #FFFFFF;
-  padding: 0 0.65rem;
-  border-radius: 7px;
-  font-size: 0.76rem;
   font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .btn-decision-secondary:hover {
@@ -1984,32 +2045,56 @@ body.light-saas-theme {
 }
 
 .btn-decision-tertiary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.38rem;
-  height: 38px;
-  font-family: inherit;
   background: transparent;
   border: 1px solid var(--border-card);
-  color: var(--text-muted);
-  padding: 0 0.65rem;
-  border-radius: 7px;
-  font-size: 0.76rem;
+  color: var(--text-sub);
   font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .btn-decision-tertiary:hover {
-  background-color: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.22);
+  background-color: rgba(100, 168, 209, 0.12);
+  border-color: rgba(100, 168, 209, 0.42);
   color: #FFFFFF;
 }
 
 .btn-decision-tertiary:active {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(100, 168, 209, 0.18);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.btn-decision-danger {
+  background: rgba(220, 76, 88, 0.08);
+  border: 1px solid rgba(220, 76, 88, 0.3);
+  color: #F48B94;
+  font-weight: 600;
+}
+
+.btn-decision-danger:hover {
+  background-color: rgba(220, 76, 88, 0.2);
+  border-color: rgba(220, 76, 88, 0.55);
+  color: #FFFFFF;
+}
+
+.btn-decision-danger:active {
+  background-color: rgba(220, 76, 88, 0.28);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.btn-decision-warning {
+  background: rgba(217, 155, 38, 0.08);
+  border: 1px solid rgba(217, 155, 38, 0.3);
+  color: #E8BA5A;
+  font-weight: 600;
+}
+
+.btn-decision-warning:hover {
+  background-color: rgba(217, 155, 38, 0.2);
+  border-color: rgba(217, 155, 38, 0.55);
+  color: #FFFFFF;
+}
+
+.btn-decision-warning:active {
+  background-color: rgba(217, 155, 38, 0.28);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
 }
 
@@ -2360,19 +2445,19 @@ body.light-saas-theme {
 }
 
 .btn-primary {
-  background-color: #C84B28;
+  background-color: #B23918;
   color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   font-weight: 700;
 }
 
 .btn-primary:hover {
-  background-color: #D85833;
-  border-color: rgba(255, 255, 255, 0.22);
+  background-color: #C0401D;
+  border-color: rgba(255, 255, 255, 0.26);
 }
 
 .btn-primary:active {
-  background-color: #B44121;
+  background-color: #9D3012;
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.4);
 }
 
@@ -2394,6 +2479,14 @@ body.light-saas-theme {
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
 }
 
+/* Form inputs: subtle brand ring on pointer focus; preserve cyan :focus-visible outline */
+.form-select:focus:not(:focus-visible),
+.form-input:focus:not(:focus-visible),
+.form-textarea:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(224, 93, 56, 0.35);
+}
+
 /* Accessible Focus Rings across All Interactive Controls */
 .hero-ops-shortcut:focus-visible,
 .hero-status-pill:focus-visible,
@@ -2409,6 +2502,8 @@ body.light-saas-theme {
 .btn-decision-primary:focus-visible,
 .btn-decision-secondary:focus-visible,
 .btn-decision-tertiary:focus-visible,
+.btn-decision-danger:focus-visible,
+.btn-decision-warning:focus-visible,
 .footer-top-link:focus-visible,
 .footer-nav-link:focus-visible,
 .btn-modal-close:focus-visible,
@@ -2607,7 +2702,9 @@ body.light-saas-theme {
   .btn-run-sim {
     flex: 1 1 auto;
     min-width: 0;
+    height: 40px;
     min-height: 40px;
+    padding: 0 0.75rem;
   }
   .live-badge {
     flex: 0 0 134px;
@@ -2650,9 +2747,12 @@ body.light-saas-theme {
     grid-template-columns: 1fr;
     gap: 0.5rem;
   }
-  .btn-decision-primary,
-  .btn-decision-secondary,
-  .btn-decision-tertiary {
+  .decision-buttons-row .btn-decision-primary,
+  .decision-buttons-row .btn-decision-secondary,
+  .decision-buttons-row .btn-decision-tertiary,
+  .decision-buttons-row .btn-decision-danger,
+  .decision-buttons-row .btn-decision-warning {
+    grid-column: auto;
     min-height: 42px;
   }
   .form-row {
@@ -2668,6 +2768,57 @@ body.light-saas-theme {
   .modal-footer .btn-secondary {
     width: 100%;
     min-height: 42px;
+  }
+  .app-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .footer-left {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 420px) {
+  .landing-hero-view {
+    padding: 1rem 0.75rem;
+  }
+  .hero-stepper-track {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+  .ops-sticky-bar {
+    padding: 0.75rem;
+  }
+  .ops-bar-right {
+    gap: 0.4rem;
+  }
+  #btn-playback-label {
+    min-width: 0;
+  }
+  .live-badge {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .main-content {
+    padding: 0.75rem;
+  }
+  .card-box,
+  .recovery-plan-card,
+  .decision-card,
+  .system-status-card {
+    padding: 0.9rem;
+  }
+  .card-box-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .timeline-container::before {
+    left: 20px;
+  }
+  .timeline-step {
+    padding: 0.5rem 0.6rem;
+    gap: 0.55rem;
   }
 }
 
@@ -2689,7 +2840,7 @@ body.light-saas-theme {
 }
 
 /* ==========================================================================
-   DIORAMA RADAR TOOLTIPS & TARGET HIGHLIGHTING
+   DIORAMA RADAR TOOLTIPS, TOASTS & TARGET HIGHLIGHTING
    ========================================================================== */
 
 .hotspot-tooltip-card {
@@ -2720,6 +2871,48 @@ body.light-saas-theme {
   transform: translateY(0);
 }
 
+.tooltip-title {
+  display: block;
+  color: #7CB8E0;
+  margin-bottom: 0.2rem;
+  font-size: 0.78rem;
+}
+
+.app-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  max-width: min(420px, calc(100vw - 32px));
+  background: #1B1F28;
+  color: #F3F4F6;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 4px solid #E05D38;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  padding: 12px 18px;
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  z-index: 99999;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.app-toast.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.app-toast[data-type="warning"] {
+  border-left-color: #DC4C58;
+}
+
+.app-toast[data-type="success"] {
+  border-left-color: #2E9E73;
+}
+
 @keyframes targetFlashHighlight {
   0% { box-shadow: 0 0 0 2px rgba(100, 168, 209, 0.75), 0 8px 24px rgba(0, 0, 0, 0.45); }
   70% { box-shadow: 0 0 0 2px rgba(100, 168, 209, 0.35), 0 8px 24px rgba(0, 0, 0, 0.45); }
@@ -2730,131 +2923,13 @@ body.light-saas-theme {
   animation: targetFlashHighlight 2.5s ease-out forwards;
 }
 
-/* ==========================================================================
-   PROFESSIONAL POLISH PASS — FINAL PRECISION REFINEMENTS
-   Fixes: signal card header wrapping, button geometry lock, review pill
-   truncation, mobile sim button stability, focus-visible outlines.
-   ========================================================================== */
-
-/* --- Signal card: prevent tag overflow / wrap at all widths --- */
-.signal-tag {
-  font-size: 0.63rem;
-  letter-spacing: 0.04em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.signal-head-meta {
-  overflow: hidden;
-  min-width: 0;
-}
-
-/* --- Review status pill: never wrap "YOUR REVIEW" --- */
-.review-status-pill {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-  min-width: 0;
-  flex-shrink: 0;
-}
-
-/* --- Card box header: prevent badge overflow at narrow widths --- */
-.card-box-header {
-  flex-wrap: nowrap;
-  align-items: center;
-}
-
-.card-box-header > div {
-  overflow: hidden;
-}
-
-/* --- Buttons: enforce stable box model, no geometry shift on states --- */
-.btn-decision-primary,
-.btn-decision-secondary,
-.btn-decision-tertiary {
-  /* Use box-shadow only for state changes, not border changes that shift size */
-  box-sizing: border-box;
-  user-select: none;
-  -webkit-user-select: none;
-  outline-offset: 2px;
-  /* Lock button text so icon never causes baseline shift */
-  vertical-align: middle;
-}
-
-/* Stop run-sim label from causing width changes via text change */
-#btn-playback-label {
-  display: inline-block;
-  min-width: 138px;
-  text-align: center;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-/* On mobile keep the sim button stationary at fixed height and preserve label min-width */
-@media (max-width: 600px) {
-  .btn-run-sim {
-    min-height: 40px;
-    height: 40px;
-    padding: 0 0.75rem;
-  }
-}
-
-/* --- Nav link: guard badge against overflow at 248px sidebar --- */
-.nav-link {
-  overflow: hidden;
-}
-
-.nav-link > span:first-of-type {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.nav-kbd,
-.nav-badge-alert,
-.nav-badge-neutral,
-.nav-badge-pulse {
-  flex-shrink: 0;
-}
-
-/* --- Modal close button: exact 34×34 hit area, no layout contribution --- */
+/* --- Non-duplicate layout guards --- */
 .btn-modal-close {
   flex: 0 0 34px;
   width: 34px;
   height: 34px;
 }
 
-/* --- Form inputs: subtle brand ring on pointer focus; preserve cyan :focus-visible outline --- */
-.form-select:focus:not(:focus-visible),
-.form-input:focus:not(:focus-visible),
-.form-textarea:focus:not(:focus-visible) {
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(224, 93, 56, 0.35);
-}
-
-/* --- Scenario select: never overflow its wrapper --- */
-.scenario-select {
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* --- Ops bar: single-row on >= 961px without clipping :focus-visible rings --- */
-@media (min-width: 961px) {
-  .ops-sticky-bar {
-    flex-wrap: nowrap;
-  }
-  .ops-bar-left {
-    min-width: 0;
-  }
-}
-
-/* --- Sidebar health list: values always right-aligned, never wrap --- */
 .health-item {
   flex-wrap: nowrap;
 }
@@ -2864,38 +2939,16 @@ body.light-saas-theme {
   min-width: fit-content;
 }
 
-/* --- Page status cluster: prevent pill text wrapping --- */
-.status-pill {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-/* --- Forecast box: tabular time display --- */
 .forecast-time {
   font-family: var(--font-mono);
   letter-spacing: -0.01em;
 }
 
-/* --- Timeline step: badge never wraps at narrow widths --- */
 .step-badge {
   min-width: fit-content;
   text-align: center;
 }
 
-/* --- Decision buttons: equal height guarantee --- */
-.decision-buttons-row {
-  align-items: stretch;
-}
-
-.btn-decision-primary,
-.btn-decision-secondary,
-.btn-decision-tertiary {
-  align-self: stretch;
-  height: auto;
-  min-height: 38px;
-}
-
-/* --- Help card / export button: stable layout when text is long --- */
 .help-text {
   min-width: 0;
   flex: 1;
@@ -2908,19 +2961,6 @@ body.light-saas-theme {
   text-overflow: ellipsis;
 }
 
-/* --- Action center: evidence row wrapping --- */
-.evidence-link-row {
-  row-gap: 0.3rem;
-}
-
-.hash-short {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 160px;
-}
-
-/* --- Activity message: truncate gracefully --- */
 .activity-deck-left,
 .activity-item {
   min-width: 0;
@@ -2934,23 +2974,11 @@ body.light-saas-theme {
   min-width: 0;
 }
 
-/* --- Footer: prevent text overflow on small viewports --- */
 .footer-left {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
   flex: 1 1 auto;
-}
-
-@media (max-width: 600px) {
-  .app-footer {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
-  }
-  .footer-left {
-    white-space: normal;
-  }
 }
 

@@ -9,9 +9,7 @@ and to avoid local file:// CORS and security sandbox restrictions.
 import argparse
 import functools
 import http.server
-import os
 from pathlib import Path
-import socket
 import sys
 import threading
 import time
@@ -37,7 +35,7 @@ class SecurityHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             "font-src 'self' https://fonts.gstatic.com; "
             "script-src 'self'; "
             "connect-src 'self'; "
-            "frame-ancestors 'none';"
+            "frame-ancestors 'none';",
         )
         super().end_headers()
 
@@ -51,6 +49,10 @@ class SecurityHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_error(405, "Method Not Allowed")
 
 
+class _ReusableThreadingHTTPServer(http.server.ThreadingHTTPServer):
+    allow_reuse_address = True
+
+
 def find_bindable_server(preferred_ports=(8000, 8080, 8081, 8888, 3000, 5000), host="127.0.0.1", handler=None):
     """
     Finds the first port that can actually be bound without PermissionError or AddressAlreadyInUse.
@@ -62,20 +64,16 @@ def find_bindable_server(preferred_ports=(8000, 8080, 8081, 8888, 3000, 5000), h
         if p not in candidates:
             candidates.append(p)
 
-    last_error = None
     for port in candidates:
         try:
-            http.server.ThreadingHTTPServer.allow_reuse_address = True
-            httpd = http.server.ThreadingHTTPServer((host, port), handler)
+            httpd = _ReusableThreadingHTTPServer((host, port), handler)
             return httpd, port
-        except (OSError, PermissionError) as err:
-            last_error = err
+        except (OSError, PermissionError):
             continue
 
     # Fallback: bind to port 0 (OS allocates any available ephemeral port)
     try:
-        http.server.ThreadingHTTPServer.allow_reuse_address = True
-        httpd = http.server.ThreadingHTTPServer((host, 0), handler)
+        httpd = _ReusableThreadingHTTPServer((host, 0), handler)
         port = httpd.server_address[1]
         return httpd, port
     except Exception as err:
@@ -133,7 +131,6 @@ def main():
         print("\n[*] Shutting down EventRescue Web Console server. Goodbye!", flush=True)
     finally:
         httpd.server_close()
-        sys.exit(0)
 
 
 if __name__ == "__main__":

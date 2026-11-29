@@ -104,9 +104,13 @@
         "properties": {
           "proposed_payload": {
             "type": "object",
-            "required": ["to_zone_id"],
+            "anyOf": [
+              { "required": ["to_zone_id"] },
+              { "required": ["new_zone_id"] }
+            ],
             "properties": {
               "to_zone_id": { "type": "string" },
+              "new_zone_id": { "type": "string" },
               "vendor_id": { "type": "string" },
               "target_pitch": { "type": "string" }
             }
@@ -134,8 +138,85 @@
           "proposed_payload": {
             "type": "object",
             "properties": {
-              "mode": { "type": "string" },
+              "mode": {
+                "type": "string",
+                "enum": ["ONLINE", "OFFLINE_CACHED_QR", "OFFLINE_EMERGENCY"]
+              },
               "zone_id": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "action_type": { "const": "STAGE_ATTENDEE_UPDATE" } } },
+      "then": {
+        "properties": {
+          "proposed_payload": {
+            "type": "object",
+            "anyOf": [
+              { "required": ["headline"] },
+              { "required": ["body"] }
+            ],
+            "properties": {
+              "headline": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "body": { "type": "string", "minLength": 1, "maxLength": 1000 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "action_type": { "const": "PUBLISH_ATTENDEE_UPDATE" } } },
+      "then": {
+        "properties": {
+          "proposed_payload": {
+            "type": "object",
+            "anyOf": [
+              { "required": ["headline"] },
+              { "required": ["body"] },
+              { "required": ["message"] },
+              { "required": ["template_id"] }
+            ],
+            "properties": {
+              "headline": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "body": { "type": "string", "minLength": 1, "maxLength": 1000 },
+              "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+              "template_id": { "type": "string", "minLength": 1 },
+              "channels": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "action_type": { "const": "DISPATCH_VENDOR_NOTICE" } } },
+      "then": {
+        "properties": {
+          "proposed_payload": {
+            "type": "object",
+            "properties": {
+              "vendor_id": { "type": "string" },
+              "zone_id": { "type": "string" },
+              "message": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "action_type": { "const": "DISPATCH_SAFETY_INSPECTOR" } } },
+      "then": {
+        "properties": {
+          "proposed_payload": {
+            "type": "object",
+            "properties": {
+              "zone_id": { "type": "string" },
+              "reason": { "type": "string" }
             }
           }
         }

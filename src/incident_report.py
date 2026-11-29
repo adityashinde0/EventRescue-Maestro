@@ -3,7 +3,7 @@ Incident Reporting and Human Review Presentation Generator for EventRescue Maest
 Produces human-readable markdown for Action Center review and post-mortem incident documentation.
 """
 
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 
 class IncidentReportGenerator:
@@ -109,7 +109,7 @@ class IncidentReportGenerator:
             adapter = res.get("mock_adapter_name")
             status = res.get("status")
             attempts = res.get("attempt_number")
-            err = res.get("error_details", {}).get("message")
+            err = (res.get("error_details") or {}).get("message")
             outcome = err if err else "Completed successfully"
             action_type = res.get("action_type") or res.get("response_payload", {}).get("action_type") or "ACTION"
             target_id = res.get("target_id") or res.get("response_payload", {}).get("target_id") or "N/A"
@@ -120,7 +120,7 @@ class IncidentReportGenerator:
         md.append("| Timestamp (UTC) | Event Type | Actor | From State | To State | Reason |")
         md.append("|---|---|---|---|---|---|")
         for ev in audit_events:
-            ts = ev.get("timestamp")[:19]
+            ts = (ev.get("timestamp") or "")[:19]
             ev_type = ev.get("event_type")
             actor = f"{ev.get('actor_type')}:{ev.get('actor_id')}"
             f_st = ev.get("from_state") or "-"

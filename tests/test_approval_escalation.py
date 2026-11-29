@@ -4,11 +4,11 @@ Unit and Integration Tests for Human Approval, Escalation Briefing, and Reportin
 
 import json
 from pathlib import Path
+import tempfile
 import unittest
 
 from src.case_manager import CaseManager
 from src.escalation import EscalationManager, EscalationReason
-from src.incident_report import IncidentReportGenerator
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -95,12 +95,14 @@ class TestApprovalEscalation(unittest.TestCase):
         self.manager.authorize_and_approve(case, decision)
         self.manager.execute_plan(case)
 
-        report_file = self.manager.export_post_mortem_artifact(case)
-        self.assertTrue(report_file.exists())
-        content = report_file.read_text(encoding="utf-8")
-        self.assertIn("Incident Recovery Post-Mortem", content)
-        self.assertIn("Action Execution Audit Matrix", content)
-        self.assertIn("Timeline of Audit Events", content)
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            report_file = self.manager.export_post_mortem_artifact(case, target_dir=Path(tmp_dir))
+            self.assertTrue(report_file.exists())
+            self.assertTrue(report_file.resolve().is_relative_to(Path(tmp_dir).resolve()))
+            content = report_file.read_text(encoding="utf-8")
+            self.assertIn("Incident Recovery Post-Mortem", content)
+            self.assertIn("Action Execution Audit Matrix", content)
+            self.assertIn("Timeline of Audit Events", content)
 
     def test_hmac_non_repudiation_verification(self):
         from src.approval_gate import ApprovalGate

@@ -55,7 +55,7 @@
       "type": "object",
       "required": ["role", "name"],
       "properties": {
-        "role": { "type": "string", "enum": ["OPERATIONS_COORDINATOR", "ZONE_LEAD", "SECURITY", "VENDOR_LIASON", "SYSTEM_MONITOR"] },
+        "role": { "type": "string", "enum": ["OPERATIONS_COORDINATOR", "ZONE_LEAD", "SECURITY", "VENDOR_LIAISON", "SYSTEM_MONITOR"] },
         "name": { "type": "string", "minLength": 2, "maxLength": 80 }
       },
       "additionalProperties": false

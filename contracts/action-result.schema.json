@@ -24,7 +24,7 @@
     },
     "action_id": {
       "type": "string",
-      "pattern": "^ACT-[A-Z0-9_-]{1,16}$"
+      "pattern": "^(?:COMP-)?ACT-[A-Z0-9_-]{1,16}$"
     },
     "case_id": {
       "type": "string",
@@ -44,7 +44,8 @@
         "SUCCESS",
         "RETRYABLE_FAILURE",
         "PERMANENT_FAILURE",
-        "SKIPPED_UPSTREAM_FAILED"
+        "SKIPPED_UPSTREAM_FAILED",
+        "COMPENSATED"
       ]
     },
     "attempt_number": {
@@ -81,6 +82,9 @@
         "MOCK_COMMS_GATEWAY",
         "MOCK_SAFETY_DISPATCH"
       ]
+    },
+    "is_idempotent_replay": {
+      "type": "boolean"
     },
     "response_payload": {
       "type": "object"

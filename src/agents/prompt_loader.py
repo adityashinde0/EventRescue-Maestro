@@ -8,9 +8,17 @@ from pathlib import Path
 import re
 import secrets
 from typing import Any, Dict, Optional
-import uuid
 
 PROMPTS_DIR = Path(__file__).resolve().parent.parent.parent / "prompts"
+
+
+def clean_json_markdown(text: str) -> str:
+    """Strip markdown code block fences if present in model output."""
+    trimmed = text.strip()
+    match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", trimmed)
+    if match:
+        return match.group(1).strip()
+    return trimmed
 
 
 def load_prompt_text(filename: str) -> str:

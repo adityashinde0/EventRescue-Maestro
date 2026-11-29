@@ -4,20 +4,10 @@ Extracts facts, uncertainties, affected entities, and flags while defending agai
 """
 
 import json
-import re
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
-from src.agents.prompt_loader import format_evidence_user_prompt, load_prompt_text
+from src.agents.prompt_loader import clean_json_markdown, format_evidence_user_prompt, load_prompt_text
 from src.validator import Validator
-
-
-def clean_json_markdown(text: str) -> str:
-    """Strip markdown code block fences if present in model output."""
-    trimmed = text.strip()
-    match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", trimmed)
-    if match:
-        return match.group(1).strip()
-    return trimmed
 
 
 class EvidenceSummarizerAgent:
@@ -71,7 +61,7 @@ class EvidenceSummarizerAgent:
                 if not parse_err:
                     valid, schema_err = self.validator.validate_schema(parsed_json, "evidence-summary.schema.json")
             if not valid:
-                return False, parsed_json, f"Evidence Summary schema violation: {schema_err}"
+                return False, parsed_json or {}, f"Evidence Summary schema violation: {schema_err}"
 
         # 4. Cross-check evidence citations exist
         all_cited_refs = set()
@@ -180,13 +170,25 @@ class EvidenceSummarizerAgent:
 
         if not uncertainties:
             uncertainties.append({
-                "question": "Confirm indoor stage lighting and sound board readiness for headliner performance.",
+                "question": "Confirm operational readiness and field team sign-off for affected zones.",
                 "needed_from": "venue_production_manager",
             })
 
+        observed_domains: List[str] = []
+        ev_types = {rec.get("evidence_type") for rec in evidence_records.values()}
+        if "METEOROLOGICAL_ALERT" in ev_types:
+            observed_domains.append("severe weather threat")
+        if "VENDOR_INCIDENT_DISPATCH" in ev_types:
+            observed_domains.append("vendor pitch disruption")
+        if "IOT_TELEMETRY_ALERT" in ev_types:
+            observed_domains.append("check-in scanner network degradation")
+        if "AUDIT_REPORT" in ev_types:
+            observed_domains.append("venue accessibility constraint")
+        domain_desc = ", ".join(observed_domains) if observed_domains else "operational disruption signals"
+
         summary_text = (
-            f"Case {case_id} involves multiple cascading disruptions across {len(affected_entities)} entities. "
-            f"Advisories indicate severe rain threat, vendor pitch flooding, and ticket gateway latency."
+            f"Case {case_id} involves {len(affected_entities)} affected entity(ies) based on {len(facts)} verified signal(s). "
+            f"Advisories indicate {domain_desc}."
         )
 
         res = {

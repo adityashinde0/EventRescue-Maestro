@@ -38,8 +38,9 @@ class ValidationError(Exception):
 
 
 class Validator:
-    def __init__(self, schemas_dir: Optional[Path] = None):
+    def __init__(self, schemas_dir: Optional[Path] = None, data_dir: Optional[Path] = None):
         self.schemas_dir = schemas_dir or SCHEMAS_DIR
+        self.data_dir = data_dir or DATA_DIR
         self._schemas: Dict[str, Dict[str, Any]] = {}
         self._registry: Registry = Registry()
         self._validators: Dict[str, Draft202012Validator] = {}
@@ -180,9 +181,10 @@ class Validator:
         payload = action.get("proposed_payload", {})
 
         # Lazy load vendors if not provided
-        if vendors is None and (DATA_DIR / "vendors.json").exists():
+        vendors_path = self.data_dir / "vendors.json"
+        if vendors is None and vendors_path.exists():
             try:
-                with open(DATA_DIR / "vendors.json", "r", encoding="utf-8") as f:
+                with open(vendors_path, "r", encoding="utf-8") as f:
                     vendors = {v["vendor_id"]: v for v in json.load(f)}
             except Exception:
                 vendors = {}
@@ -225,34 +227,31 @@ class Validator:
             # Rule 3: Cumulative Capacity & Schedule Overlap Collision Detection (Item 3.2)
             if sched_id in schedule_items:
                 target_slot = schedule_items[sched_id]
-                try:
-                    slot_start = self._parse_iso_utc(target_slot.get("start_at", ""))
-                    slot_end = self._parse_iso_utc(target_slot.get("end_at", ""))
-                    cumulative_audience = audience
+                slot_start = self._parse_iso_utc(target_slot.get("start_at", ""))
+                slot_end = self._parse_iso_utc(target_slot.get("end_at", ""))
+                cumulative_audience = audience
 
-                    if slot_start and slot_end:
-                        for other_sid, other_slot in schedule_items.items():
-                            if other_sid == sched_id:
-                                continue
-                            if other_slot.get("zone_id") == to_zone_id:
-                                o_start = self._parse_iso_utc(other_slot.get("start_at", ""))
-                                o_end = self._parse_iso_utc(other_slot.get("end_at", ""))
-                                # Intersecting intervals: slot_start < o_end and slot_end > o_start
-                                if o_start and o_end and slot_start < o_end and slot_end > o_start:
-                                    cumulative_audience += other_slot.get("audience_estimate", 0)
+                if slot_start and slot_end:
+                    for other_sid, other_slot in schedule_items.items():
+                        if other_sid == sched_id:
+                            continue
+                        if other_slot.get("zone_id") == to_zone_id:
+                            o_start = self._parse_iso_utc(other_slot.get("start_at", ""))
+                            o_end = self._parse_iso_utc(other_slot.get("end_at", ""))
+                            # Intersecting intervals: slot_start < o_end and slot_end > o_start
+                            if o_start and o_end and slot_start < o_end and slot_end > o_start:
+                                cumulative_audience += other_slot.get("audience_estimate", 0)
 
-                        if cumulative_audience > zone_capacity:
-                            return (
-                                False,
-                                "CUMULATIVE_CAPACITY_EXCEEDED",
-                                f"{to_zone_id} cumulative concurrent audience ({cumulative_audience}) exceeds maximum capacity ({zone_capacity}).",
-                            )
-                except Exception:
-                    pass
+                    if cumulative_audience > zone_capacity:
+                        return (
+                            False,
+                            "CUMULATIVE_CAPACITY_EXCEEDED",
+                            f"{to_zone_id} cumulative concurrent audience ({cumulative_audience}) exceeds maximum capacity ({zone_capacity}).",
+                        )
 
         # 2. RELOCATE_VENDOR: Allowed uses and 3-Phase Power verification (Item 3.3)
         elif action_type == "RELOCATE_VENDOR":
-            to_zone_id = payload.get("to_zone_id")
+            to_zone_id = payload.get("to_zone_id") or payload.get("new_zone_id")
             if not to_zone_id or to_zone_id not in venue_zones:
                 return False, "UNKNOWN_ZONE", f"Target zone '{to_zone_id}' does not exist"
             target_zone = venue_zones[to_zone_id]
@@ -308,8 +307,10 @@ class Validator:
         # 6. PUBLISH_ATTENDEE_UPDATE (Item 3.4)
         elif action_type == "PUBLISH_ATTENDEE_UPDATE":
             channels = payload.get("channels", ["SMS_ALERT"])
-            if not channels:
+            if not channels or not isinstance(channels, list):
                 return False, "NO_DISTRIBUTION_CHANNELS", "Public distribution requires at least one target channel."
+            if not any(payload.get(k) for k in ("body", "headline", "message", "template_id")):
+                return False, "EMPTY_ANNOUNCEMENT", "Public distribution requires message, body, headline, or template_id."
 
         # 7. DISPATCH_VENDOR_NOTICE (Item 3.4)
         elif action_type == "DISPATCH_VENDOR_NOTICE":

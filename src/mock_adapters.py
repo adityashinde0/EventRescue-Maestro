@@ -2,6 +2,7 @@
 Mock Action Adapters with Idempotency, Retry Loops, and Fault Injection for EventRescue Maestro.
 """
 
+import copy
 import datetime
 import random
 import threading
@@ -24,6 +25,10 @@ ACTION_ADAPTER_MAPPING = {
 
 class MockActionEngine:
     def __init__(self, max_retries: int = 2, base_backoff: float = 0.005, max_backoff: float = 0.05):
+        if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0 or max_retries > 4:
+            raise ValueError(
+                f"max_retries must be an integer between 0 and 4 (inclusive) to keep attempt_number <= 5; got {max_retries!r}."
+            )
         self.max_retries = max_retries
         self.base_backoff = base_backoff
         self.max_backoff = max_backoff
@@ -31,23 +36,29 @@ class MockActionEngine:
         self._fault_injection_rules: Dict[str, Dict[str, Any]] = {}
         self._attempt_counters: Dict[str, int] = {}
         self.last_compensation_results: List[Dict[str, Any]] = []
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
+        self._key_locks: Dict[str, List[Any]] = {}
+        self._reset_epoch: int = 0
 
     def configure_fault(self, action_id: str, fault_type: str, fail_attempts: int = 1):
         """
         Configure fault injection for testing.
         fault_type: 'TRANSIENT' (fails fail_attempts times then succeeds) or 'PERMANENT'
         """
-        self._fault_injection_rules[action_id] = {
-            "fault_type": fault_type,
-            "fail_attempts": fail_attempts,
-        }
+        with self._lock:
+            self._fault_injection_rules[action_id] = {
+                "fault_type": fault_type,
+                "fail_attempts": fail_attempts,
+            }
 
     def reset(self):
         with self._lock:
+            self._reset_epoch += 1
             self._executed_idempotency_keys.clear()
             self._fault_injection_rules.clear()
             self._attempt_counters.clear()
+            self.last_compensation_results.clear()
+            self._key_locks.clear()
 
     def execute_action(
         self,
@@ -64,64 +75,119 @@ class MockActionEngine:
         idem_key = action.get("idempotency_key") or f"IDEM-{case_id}-{action_id}-V{plan_version}"
         adapter_name = ACTION_ADAPTER_MAPPING.get(action_type, "MOCK_ZONE_COORDINATOR")
 
-        # 1. Check idempotency registry
         with self._lock:
-            if idem_key in self._executed_idempotency_keys:
-                cached_result = dict(self._executed_idempotency_keys[idem_key])
-                cached_result["is_idempotent_replay"] = True
-                if audit_callback:
-                    audit_callback(
-                        event_type="ACTION_COMPLETED",
-                        actor_type="ADAPTER",
-                        actor_id=adapter_name,
-                        reason=f"Idempotent replay for key {idem_key}",
-                        details=cached_result,
-                    )
-                return cached_result
+            key_entry = self._key_locks.get(idem_key)
+            if key_entry is None:
+                key_entry = [threading.RLock(), 0]
+                self._key_locks[idem_key] = key_entry
+            key_entry[1] += 1
+            key_lock = key_entry[0]
 
-        # 2. Execution loop with retries
-        current_attempt = 0
-        total_allowed_attempts = self.max_retries + 1
+        try:
+            with key_lock:
+                # 1. Check idempotency registry (serialized per idempotency_key)
+                cached_result: Optional[Dict[str, Any]] = None
+                with self._lock:
+                    if idem_key in self._executed_idempotency_keys:
+                        cached_result = copy.deepcopy(self._executed_idempotency_keys[idem_key])
+                        cached_result["is_idempotent_replay"] = True
+                    start_epoch = self._reset_epoch
 
-        while current_attempt < total_allowed_attempts:
-            current_attempt += 1
-            self._attempt_counters[action_id] = self._attempt_counters.get(action_id, 0) + 1
-            exec_id = f"EXEC-{uuid.uuid4().hex[:12].upper()}"
-            dispatched_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
-
-            # Check fault injection
-            fault = self._fault_injection_rules.get(action_id)
-            is_fault = False
-            fault_retryable = False
-
-            if fault:
-                if fault["fault_type"] == "TRANSIENT":
-                    if current_attempt <= fault["fail_attempts"]:
-                        is_fault = True
-                        fault_retryable = True
-                elif fault["fault_type"] == "PERMANENT":
-                    is_fault = True
-                    fault_retryable = False
-
-            if is_fault:
-                completed_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
-                if fault_retryable and current_attempt < total_allowed_attempts:
-                    delay = min(self.max_backoff, self.base_backoff * (2 ** (current_attempt - 1)))
-                    jittered = random.uniform(0.5 * delay, delay)
-                    time.sleep(jittered)
-
+                if cached_result is not None:
                     if audit_callback:
                         audit_callback(
-                            event_type="ACTION_RETRYING",
+                            event_type="ACTION_COMPLETED" if cached_result.get("status") == "SUCCESS" else "ACTION_FAILED",
                             actor_type="ADAPTER",
                             actor_id=adapter_name,
-                            reason=f"Transient 503 error on attempt {current_attempt}; retrying after {jittered:.4f}s backoff",
-                            details={"action_id": action_id, "attempt": current_attempt, "backoff_seconds": jittered},
+                            reason=f"Idempotent replay for key {idem_key}",
+                            details=cached_result,
                         )
-                    continue  # Retry
-                else:
-                    # Final failure
-                    fail_result = {
+                    return cached_result
+
+                # 2. Execution loop with retries
+                current_attempt = 0
+                total_allowed_attempts = self.max_retries + 1
+
+                while current_attempt < total_allowed_attempts:
+                    current_attempt += 1
+                    with self._lock:
+                        self._attempt_counters[action_id] = self._attempt_counters.get(action_id, 0) + 1
+                        fault = self._fault_injection_rules.get(action_id)
+                    exec_id = f"EXEC-{uuid.uuid4().hex[:12].upper()}"
+                    dispatched_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+                    # Check fault injection
+                    is_fault = False
+                    fault_retryable = False
+
+                    if fault:
+                        if fault["fault_type"] == "TRANSIENT":
+                            if current_attempt <= fault["fail_attempts"]:
+                                is_fault = True
+                                fault_retryable = True
+                        elif fault["fault_type"] == "PERMANENT":
+                            is_fault = True
+                            fault_retryable = False
+
+                    if is_fault:
+                        completed_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                        if fault_retryable and current_attempt < total_allowed_attempts:
+                            delay = min(self.max_backoff, self.base_backoff * (2 ** (current_attempt - 1)))
+                            jittered = random.uniform(0.5 * delay, delay)
+                            time.sleep(jittered)
+
+                            if audit_callback:
+                                audit_callback(
+                                    event_type="ACTION_RETRYING",
+                                    actor_type="ADAPTER",
+                                    actor_id=adapter_name,
+                                    reason=f"Transient 503 error on attempt {current_attempt}; retrying after {jittered:.4f}s backoff",
+                                    details={"action_id": action_id, "attempt": current_attempt, "backoff_seconds": jittered},
+                                )
+                            continue  # Retry
+                        else:
+                            # Final failure
+                            fail_result = {
+                                "execution_id": exec_id,
+                                "action_id": action_id,
+                                "action_type": action_type,
+                                "target_id": action.get("target_id", "N/A"),
+                                "case_id": case_id,
+                                "plan_version": plan_version,
+                                "idempotency_key": idem_key,
+                                "status": "PERMANENT_FAILURE",
+                                "attempt_number": current_attempt,
+                                "max_retries": self.max_retries,
+                                "dispatched_at": dispatched_at,
+                                "completed_at": completed_at,
+                                "mock_adapter_name": adapter_name,
+                                "response_payload": {
+                                    "action_type": action_type,
+                                    "target_id": action.get("target_id", "N/A"),
+                                },
+                                "error_details": {
+                                    "error_code": "ERR_SIMULATED_FAILURE",
+                                    "message": f"Adapter {adapter_name} failed permanently on attempt {current_attempt}",
+                                    "retryable": False,
+                                },
+                            }
+                            with self._lock:
+                                if self._reset_epoch == start_epoch:
+                                    self._executed_idempotency_keys[idem_key] = copy.deepcopy(fail_result)
+
+                            if audit_callback:
+                                audit_callback(
+                                    event_type="ACTION_FAILED",
+                                    actor_type="ADAPTER",
+                                    actor_id=adapter_name,
+                                    reason="Action failed permanently",
+                                    details=fail_result,
+                                )
+                            return fail_result
+
+                    # Successful execution
+                    completed_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                    success_result = {
                         "execution_id": exec_id,
                         "action_id": action_id,
                         "action_type": action_type,
@@ -129,87 +195,69 @@ class MockActionEngine:
                         "case_id": case_id,
                         "plan_version": plan_version,
                         "idempotency_key": idem_key,
-                        "status": "PERMANENT_FAILURE",
+                        "status": "SUCCESS",
                         "attempt_number": current_attempt,
                         "max_retries": self.max_retries,
                         "dispatched_at": dispatched_at,
                         "completed_at": completed_at,
                         "mock_adapter_name": adapter_name,
                         "response_payload": {
+                            "simulated_ack": True,
+                            "target_id": action.get("target_id"),
                             "action_type": action_type,
-                            "target_id": action.get("target_id", "N/A"),
-                        },
-                        "error_details": {
-                            "error_code": "ERR_SIMULATED_FAILURE",
-                            "message": f"Adapter {adapter_name} failed permanently on attempt {current_attempt}",
-                            "retryable": False,
+                            "message": f"Action {action_id} executed successfully by {adapter_name}",
                         },
                     }
-                    self._executed_idempotency_keys[idem_key] = fail_result
+                    # Record in idempotency cache
+                    with self._lock:
+                        if self._reset_epoch == start_epoch:
+                            self._executed_idempotency_keys[idem_key] = copy.deepcopy(success_result)
 
                     if audit_callback:
                         audit_callback(
-                            event_type="ACTION_FAILED",
+                            event_type="ACTION_COMPLETED",
                             actor_type="ADAPTER",
                             actor_id=adapter_name,
-                            reason="Action failed permanently",
-                            details=fail_result,
+                            reason=f"Action completed on attempt {current_attempt}",
+                            details=success_result,
                         )
-                    return fail_result
+                    return success_result
 
-            # Successful execution
-            completed_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
-            success_result = {
-                "execution_id": exec_id,
-                "action_id": action_id,
-                "action_type": action_type,
-                "target_id": action.get("target_id", "N/A"),
-                "case_id": case_id,
-                "plan_version": plan_version,
-                "idempotency_key": idem_key,
-                "status": "SUCCESS",
-                "attempt_number": current_attempt,
-                "max_retries": self.max_retries,
-                "dispatched_at": dispatched_at,
-                "completed_at": completed_at,
-                "mock_adapter_name": adapter_name,
-                "response_payload": {
-                    "simulated_ack": True,
-                    "target_id": action.get("target_id"),
+                # Fallback if loop exited without return
+                now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                fallback_fail = {
+                    "execution_id": f"EXEC-{uuid.uuid4().hex[:12].upper()}",
+                    "action_id": action_id,
                     "action_type": action_type,
-                    "message": f"Action {action_id} executed successfully by {adapter_name}",
-                },
-            }
-            # Record in idempotency cache
+                    "target_id": action.get("target_id", "N/A"),
+                    "case_id": case_id,
+                    "plan_version": plan_version,
+                    "idempotency_key": idem_key,
+                    "status": "PERMANENT_FAILURE",
+                    "attempt_number": current_attempt,
+                    "max_retries": self.max_retries,
+                    "dispatched_at": now_iso,
+                    "completed_at": now_iso,
+                    "mock_adapter_name": adapter_name,
+                    "response_payload": {
+                        "action_type": action_type,
+                        "target_id": action.get("target_id", "N/A"),
+                    },
+                    "error_details": {
+                        "error_code": "ERR_MAX_RETRIES_EXCEEDED",
+                        "message": "Max retries exceeded",
+                        "retryable": False,
+                    },
+                }
+                with self._lock:
+                    if self._reset_epoch == start_epoch:
+                        self._executed_idempotency_keys[idem_key] = copy.deepcopy(fallback_fail)
+                return fallback_fail
+        finally:
             with self._lock:
-                self._executed_idempotency_keys[idem_key] = success_result
-
-            if audit_callback:
-                audit_callback(
-                    event_type="ACTION_COMPLETED",
-                    actor_type="ADAPTER",
-                    actor_id=adapter_name,
-                    reason=f"Action completed on attempt {current_attempt}",
-                    details=success_result,
-                )
-            return success_result
-
-        # Fallback if loop exited without return
-        return {
-            "execution_id": f"EXEC-{uuid.uuid4().hex[:12].upper()}",
-            "action_id": action_id,
-            "case_id": case_id,
-            "plan_version": plan_version,
-            "idempotency_key": idem_key,
-            "status": "PERMANENT_FAILURE",
-            "attempt_number": current_attempt,
-            "max_retries": self.max_retries,
-            "dispatched_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-            "completed_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-            "mock_adapter_name": adapter_name,
-            "response_payload": {},
-            "error_details": {"error_code": "ERR_MAX_RETRIES_EXCEEDED", "message": "Max retries exceeded"},
-        }
+                key_entry[1] -= 1
+                if key_entry[1] == 0 and self._key_locks.get(idem_key) is key_entry:
+                    del self._key_locks[idem_key]
 
     def execute_plan(
         self,
@@ -219,7 +267,7 @@ class MockActionEngine:
         audit_callback: Optional[Callable[..., None]] = None,
     ) -> Tuple[bool, List[Dict[str, Any]]]:
         """
-        Execute an ordered set of actions respecting dependencies (DAG).
+        Execute an ordered set of actions respecting dependencies (DAG) using topological waves.
         If an upstream action fails, downstream dependent actions are skipped.
         Returns (all_successful, list_of_action_results).
         """
@@ -228,59 +276,63 @@ class MockActionEngine:
         failed_action_ids: Set[str] = set()
         all_success = True
 
-        for act in actions:
-            act_id = act["action_id"]
-            deps = act.get("depends_on", [])
+        waves = self.partition_into_topological_waves(actions)
+        for wave in waves:
+            for act in wave:
+                act_id = act["action_id"]
+                deps = act.get("depends_on", [])
 
-            # Item 5.3: Positive assertion on upstream dependency satisfaction
-            deps_satisfied = all(d in successful_action_ids for d in deps)
-            if not deps_satisfied:
-                failed_action_ids.add(act_id)
-                all_success = False
-                now_str = datetime.datetime.now(datetime.timezone.utc).isoformat()
-                skipped_result = {
-                    "execution_id": f"EXEC-{uuid.uuid4().hex[:12].upper()}",
-                    "action_id": act_id,
-                    "action_type": act.get("action_type", "ACTION"),
-                    "target_id": act.get("target_id", "N/A"),
-                    "case_id": case_id,
-                    "plan_version": plan_version,
-                    "idempotency_key": act.get("idempotency_key") or f"IDEM-{case_id}-{act_id}-V{plan_version}",
-                    "status": "SKIPPED_UPSTREAM_FAILED",
-                    "attempt_number": 0,
-                    "max_retries": self.max_retries,
-                    "dispatched_at": now_str,
-                    "completed_at": now_str,
-                    "mock_adapter_name": ACTION_ADAPTER_MAPPING.get(act["action_type"], "MOCK_ZONE_COORDINATOR"),
-                    "response_payload": {
-                        "action_type": act.get("action_type"),
-                        "target_id": act.get("target_id"),
-                    },
-                    "error_details": {
-                        "error_code": "ERR_UPSTREAM_DEPENDENCY_FAILED",
-                        "message": f"Paused because upstream dependency in {deps} failed or was unscheduled.",
-                    },
-                }
-                results.append(skipped_result)
-                if audit_callback:
-                    audit_callback(
-                        event_type="ACTION_FAILED",
-                        actor_type="SYSTEM",
-                        actor_id="ORCHESTRATOR",
-                        reason=f"Action {act_id} paused due to upstream prerequisite unscheduled or failed",
-                        details=skipped_result,
-                    )
-                continue
+                # Item 5.3: Positive assertion on upstream dependency satisfaction
+                deps_satisfied = all(d in successful_action_ids for d in deps)
+                if not deps_satisfied:
+                    failed_action_ids.add(act_id)
+                    all_success = False
+                    now_str = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                    act_type = act.get("action_type", "ACTION")
+                    skipped_result = {
+                        "execution_id": f"EXEC-{uuid.uuid4().hex[:12].upper()}",
+                        "action_id": act_id,
+                        "action_type": act_type,
+                        "target_id": act.get("target_id", "N/A"),
+                        "case_id": case_id,
+                        "plan_version": plan_version,
+                        "idempotency_key": act.get("idempotency_key") or f"IDEM-{case_id}-{act_id}-V{plan_version}",
+                        "status": "SKIPPED_UPSTREAM_FAILED",
+                        "attempt_number": 0,
+                        "max_retries": self.max_retries,
+                        "dispatched_at": now_str,
+                        "completed_at": now_str,
+                        "mock_adapter_name": ACTION_ADAPTER_MAPPING.get(act_type, "MOCK_ZONE_COORDINATOR"),
+                        "response_payload": {
+                            "action_type": act_type,
+                            "target_id": act.get("target_id"),
+                        },
+                        "error_details": {
+                            "error_code": "ERR_UPSTREAM_DEPENDENCY_FAILED",
+                            "message": f"Paused because upstream dependency in {deps} failed or was unscheduled.",
+                            "retryable": False,
+                        },
+                    }
+                    results.append(skipped_result)
+                    if audit_callback:
+                        audit_callback(
+                            event_type="ACTION_FAILED",
+                            actor_type="SYSTEM",
+                            actor_id="ORCHESTRATOR",
+                            reason=f"Action {act_id} paused due to upstream prerequisite unscheduled or failed",
+                            details=skipped_result,
+                        )
+                    continue
 
-            # Execute action
-            res = self.execute_action(act, case_id, plan_version, audit_callback)
-            results.append(res)
+                # Execute action
+                res = self.execute_action(act, case_id, plan_version, audit_callback)
+                results.append(res)
 
-            if res["status"] == "SUCCESS":
-                successful_action_ids.add(act_id)
-            else:
-                failed_action_ids.add(act_id)
-                all_success = False
+                if res["status"] == "SUCCESS":
+                    successful_action_ids.add(act_id)
+                else:
+                    failed_action_ids.add(act_id)
+                    all_success = False
 
         # Item 5.5: If terminal failure occurred, trigger compensating rollback actions
         if not all_success:
@@ -366,5 +418,6 @@ class MockActionEngine:
                         reason=f"Compensating action {comp_id} executed to restore consistency after downstream failure",
                         details=comp_result,
                     )
-        self.last_compensation_results = compensation_results
+        with self._lock:
+            self.last_compensation_results = compensation_results
         return compensation_results

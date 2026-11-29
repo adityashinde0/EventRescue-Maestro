@@ -5,7 +5,7 @@ Prevents concurrent incidents from double-booking venue zones or conflicting res
 
 import datetime
 import threading
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 
 class ResourceContentionError(Exception):
@@ -22,13 +22,12 @@ class ResourceLockManager:
 
     @staticmethod
     def _parse_dt(dt_str: str) -> datetime.datetime:
-        try:
-            dt = datetime.datetime.fromisoformat(dt_str)
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=datetime.timezone.utc)
-            return dt
-        except Exception:
-            return datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
+        if not dt_str or not isinstance(dt_str, str):
+            raise ValueError(f"Invalid timestamp: {dt_str!r}")
+        dt = datetime.datetime.fromisoformat(dt_str)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=datetime.timezone.utc)
+        return dt
 
     def acquire_zone_lock(
         self,
@@ -43,8 +42,14 @@ class ResourceLockManager:
         Returns (success, error_message).
         """
         with self._lock:
-            req_start = self._parse_dt(start_at)
-            req_end = self._parse_dt(end_at)
+            try:
+                req_start = self._parse_dt(start_at)
+                req_end = self._parse_dt(end_at)
+            except (ValueError, TypeError) as err:
+                return False, f"Invalid reservation timestamp: {err}"
+
+            if req_start >= req_end:
+                return False, f"Invalid reservation window: start_at ({start_at}) must be before end_at ({end_at})."
 
             existing_res = self._zone_reservations.get(zone_id, [])
 

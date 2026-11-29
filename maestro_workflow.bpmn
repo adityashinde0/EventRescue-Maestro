@@ -11,7 +11,7 @@
                   exporterVersion="2.0">
 
   <!-- Error Definitions for Boundary Error Events -->
-  <bpmn:error id="Error_AdapterFailure" name="AdapterExecutionFailure" errorCode="ERR_ADAPTER_PERMANENT_FAILURE" />
+  <bpmn:error id="Error_AdapterFailure" name="AdapterExecutionFailure" errorCode="ERR_SIMULATED_FAILURE" />
 
   <!-- Collaboration Specification: Swimlane Pool & Roles -->
   <bpmn:collaboration id="Collaboration_EventRescue">
@@ -39,6 +39,7 @@
         <bpmn:flowNodeRef>ServiceTask_EscalateInfeasible</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EndEvent_EscalatedInfeasible</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_ApprovalDecision</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ServiceTask_RequestInformation</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EndEvent_PlanRejected</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>EndEvent_PlanEscalated</bpmn:flowNodeRef>
       </bpmn:lane>
@@ -116,6 +117,7 @@
     <!-- 8. Human-in-the-Loop Action Center Review -->
     <bpmn:userTask id="UserTask_ActionCenterApproval" name="Event Lead Review &amp; Approval&#10;(Action Center / Form)" uipath:assigneeRole="EVENT_LEAD">
       <bpmn:incoming>Flow_Feasibility_Pass</bpmn:incoming>
+      <bpmn:incoming>Flow_Clarification_to_Approval</bpmn:incoming>
       <bpmn:outgoing>Flow_Approval_to_DecisionGate</bpmn:outgoing>
     </bpmn:userTask>
 
@@ -140,9 +142,16 @@
       <bpmn:incoming>Flow_Approval_to_DecisionGate</bpmn:incoming>
       <bpmn:outgoing>Flow_Decision_Approved</bpmn:outgoing>
       <bpmn:outgoing>Flow_Decision_Edited</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Decision_RequestInfo</bpmn:outgoing>
       <bpmn:outgoing>Flow_Decision_Escalated</bpmn:outgoing>
       <bpmn:outgoing>Flow_Decision_Rejected</bpmn:outgoing>
     </bpmn:exclusiveGateway>
+
+    <!-- Decision Branch: Request Information -->
+    <bpmn:serviceTask id="ServiceTask_RequestInformation" name="Request Field Clarification&#10;&amp; Pause for Information" uipath:activityType="ClarificationTask">
+      <bpmn:incoming>Flow_Decision_RequestInfo</bpmn:incoming>
+      <bpmn:outgoing>Flow_Clarification_to_Approval</bpmn:outgoing>
+    </bpmn:serviceTask>
 
     <!-- Decision Branch: Rejected -->
     <bpmn:endEvent id="EndEvent_PlanRejected" name="Case Rejected by Event Lead">
@@ -154,27 +163,60 @@
       <bpmn:incoming>Flow_Decision_Escalated</bpmn:incoming>
     </bpmn:endEvent>
 
-    <!-- 10. SubProcess: Controlled Action Execution (DAG Order) -->
-    <bpmn:subProcess id="SubProcess_ExecuteActionDAG" name="Execute Approved Recovery Actions (DAG Order)">
+    <!-- 10. SubProcess: Generalized Topological Wave Action Execution (DAG Order) -->
+    <bpmn:subProcess id="SubProcess_ExecuteActionDAG" name="Execute Approved Recovery Actions (Topological DAG Waves)">
       <bpmn:incoming>Flow_Decision_Approved</bpmn:incoming>
       <bpmn:outgoing>Flow_Actions_to_PostMortem</bpmn:outgoing>
-      
-      <bpmn:startEvent id="StartEvent_SubActions" name="Begin Action Dispatch" />
-      <bpmn:serviceTask id="Task_MockZoneAdapter" name="Confirm Hall A Status&#10;[Zone Coordinator Adapter]" />
-      <bpmn:serviceTask id="Task_MockScheduleAdapter" name="Move Headliner Concert&#10;[Schedule Service Adapter]" />
-      <bpmn:serviceTask id="Task_MockVendorAdapter" name="Relocate Food Truck&#10;[Vendor Dispatch Adapter]" />
-      <bpmn:serviceTask id="Task_MockCheckinAdapter" name="Switch Offline Scanning&#10;[Checkin Manager Adapter]" />
-      <bpmn:serviceTask id="Task_MockCommsAdapter" name="Broadcast Attendee Notice&#10;[Comms Gateway Adapter]" />
-      <bpmn:endEvent id="EndEvent_SubActions" name="All Approved Actions Dispatched" />
+      <bpmn:multiInstanceLoopCharacteristics isSequential="true" />
 
-      <bpmn:sequenceFlow id="SubFlow_1" sourceRef="StartEvent_SubActions" targetRef="Task_MockZoneAdapter" />
-      <bpmn:sequenceFlow id="SubFlow_2" sourceRef="Task_MockZoneAdapter" targetRef="Task_MockScheduleAdapter" />
-      <bpmn:sequenceFlow id="SubFlow_3" sourceRef="Task_MockZoneAdapter" targetRef="Task_MockVendorAdapter" />
-      <bpmn:sequenceFlow id="SubFlow_4" sourceRef="StartEvent_SubActions" targetRef="Task_MockCheckinAdapter" />
-      <bpmn:sequenceFlow id="SubFlow_5" sourceRef="Task_MockScheduleAdapter" targetRef="Task_MockCommsAdapter" />
-      <bpmn:sequenceFlow id="SubFlow_6" sourceRef="Task_MockCommsAdapter" targetRef="EndEvent_SubActions" />
-      <bpmn:sequenceFlow id="SubFlow_7" sourceRef="Task_MockVendorAdapter" targetRef="EndEvent_SubActions" />
-      <bpmn:sequenceFlow id="SubFlow_8" sourceRef="Task_MockCheckinAdapter" targetRef="EndEvent_SubActions" />
+      <bpmn:startEvent id="StartEvent_SubActions" name="Begin Topological Wave">
+        <bpmn:outgoing>SubFlow_1</bpmn:outgoing>
+      </bpmn:startEvent>
+
+      <bpmn:serviceTask id="ServiceTask_ResolveTopologicalWave" name="Resolve Topological Wave &amp;&#10;Verify Idempotency Registry" uipath:activityType="DagWaveResolver">
+        <bpmn:incoming>SubFlow_1</bpmn:incoming>
+        <bpmn:outgoing>SubFlow_2</bpmn:outgoing>
+      </bpmn:serviceTask>
+
+      <bpmn:parallelGateway id="Gateway_WaveDispatchFork" name="Dispatch Concurrent Wave Actions">
+        <bpmn:incoming>SubFlow_2</bpmn:incoming>
+        <bpmn:outgoing>SubFlow_3</bpmn:outgoing>
+        <bpmn:outgoing>SubFlow_4</bpmn:outgoing>
+      </bpmn:parallelGateway>
+
+      <bpmn:serviceTask id="ServiceTask_ExecuteDomainAdapter" name="Execute Domain State Adapters&#10;(Zone / Schedule / Vendor / Checkin)" uipath:activityType="DomainAdapterDispatch">
+        <bpmn:incoming>SubFlow_3</bpmn:incoming>
+        <bpmn:outgoing>SubFlow_5</bpmn:outgoing>
+      </bpmn:serviceTask>
+
+      <bpmn:serviceTask id="ServiceTask_ExecuteCommsAndSafetyAdapter" name="Execute Comms &amp; Safety Adapters&#10;(Advisory / Inspector Dispatch)" uipath:activityType="CommsSafetyAdapterDispatch">
+        <bpmn:incoming>SubFlow_4</bpmn:incoming>
+        <bpmn:outgoing>SubFlow_6</bpmn:outgoing>
+      </bpmn:serviceTask>
+
+      <bpmn:parallelGateway id="Gateway_WaveDispatchJoin" name="Synchronize Wave Completion">
+        <bpmn:incoming>SubFlow_5</bpmn:incoming>
+        <bpmn:incoming>SubFlow_6</bpmn:incoming>
+        <bpmn:outgoing>SubFlow_7</bpmn:outgoing>
+      </bpmn:parallelGateway>
+
+      <bpmn:serviceTask id="ServiceTask_RecordWaveAudit" name="Record ActionResult &amp;&#10;Hash-Chained Audit Ledger" uipath:activityType="AuditRecorder">
+        <bpmn:incoming>SubFlow_7</bpmn:incoming>
+        <bpmn:outgoing>SubFlow_8</bpmn:outgoing>
+      </bpmn:serviceTask>
+
+      <bpmn:endEvent id="EndEvent_SubActions" name="Topological Wave Actions Dispatched">
+        <bpmn:incoming>SubFlow_8</bpmn:incoming>
+      </bpmn:endEvent>
+
+      <bpmn:sequenceFlow id="SubFlow_1" sourceRef="StartEvent_SubActions" targetRef="ServiceTask_ResolveTopologicalWave" />
+      <bpmn:sequenceFlow id="SubFlow_2" sourceRef="ServiceTask_ResolveTopologicalWave" targetRef="Gateway_WaveDispatchFork" />
+      <bpmn:sequenceFlow id="SubFlow_3" sourceRef="Gateway_WaveDispatchFork" targetRef="ServiceTask_ExecuteDomainAdapter" />
+      <bpmn:sequenceFlow id="SubFlow_4" sourceRef="Gateway_WaveDispatchFork" targetRef="ServiceTask_ExecuteCommsAndSafetyAdapter" />
+      <bpmn:sequenceFlow id="SubFlow_5" sourceRef="ServiceTask_ExecuteDomainAdapter" targetRef="Gateway_WaveDispatchJoin" />
+      <bpmn:sequenceFlow id="SubFlow_6" sourceRef="ServiceTask_ExecuteCommsAndSafetyAdapter" targetRef="Gateway_WaveDispatchJoin" />
+      <bpmn:sequenceFlow id="SubFlow_7" sourceRef="Gateway_WaveDispatchJoin" targetRef="ServiceTask_RecordWaveAudit" />
+      <bpmn:sequenceFlow id="SubFlow_8" sourceRef="ServiceTask_RecordWaveAudit" targetRef="EndEvent_SubActions" />
     </bpmn:subProcess>
 
     <!-- Boundary Error Event: Adapter Permanent Failure & Circuit Breaker (Scenario E-08) -->
@@ -226,8 +268,12 @@
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${action_decision == &#39;APPROVE&#39; &amp;&amp; payload_hash_verified == true}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_Decision_Edited" name="Edit &amp; Resubmit (vX+1)" sourceRef="Gateway_ApprovalDecision" targetRef="Gateway_FeasibilityCheck">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${action_decision == &#39;EDIT&#39;}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${action_decision == &#39;EDIT_AND_RESUBMIT&#39;}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Decision_RequestInfo" name="Request Information" sourceRef="Gateway_ApprovalDecision" targetRef="ServiceTask_RequestInformation">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${action_decision == &#39;REQUEST_INFORMATION&#39;}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Clarification_to_Approval" sourceRef="ServiceTask_RequestInformation" targetRef="UserTask_ActionCenterApproval" />
     <bpmn:sequenceFlow id="Flow_Decision_Escalated" name="Manual Escalate" sourceRef="Gateway_ApprovalDecision" targetRef="EndEvent_PlanEscalated">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${action_decision == &#39;ESCALATE&#39;}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
@@ -305,6 +351,9 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_DecisionGate" bpmnElement="Gateway_ApprovalDecision" isMarkerVisible="true">
         <dc:Bounds x="1220" y="220" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_RequestInformation" bpmnElement="ServiceTask_RequestInformation">
+        <dc:Bounds x="1390" y="205" width="130" height="70" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_PlanRejected" bpmnElement="EndEvent_PlanRejected">
         <dc:Bounds x="1310" y="185" width="36" height="36" />
@@ -416,6 +465,16 @@
         <di:waypoint x="1245" y="185" />
         <di:waypoint x="915" y="185" />
         <di:waypoint x="915" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Decision_RequestInfo" bpmnElement="Flow_Decision_RequestInfo">
+        <di:waypoint x="1270" y="245" />
+        <di:waypoint x="1390" y="245" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Clarification_to_Approval" bpmnElement="Flow_Clarification_to_Approval">
+        <di:waypoint x="1455" y="275" />
+        <di:waypoint x="1455" y="465" />
+        <di:waypoint x="1120" y="465" />
+        <di:waypoint x="1120" y="480" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_Flow_Decision_Rejected" bpmnElement="Flow_Decision_Rejected">
         <di:waypoint x="1270" y="235" />

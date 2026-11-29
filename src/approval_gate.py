@@ -7,7 +7,7 @@ import hashlib
 import hmac
 import json
 import os
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 from src.validator import Validator
 

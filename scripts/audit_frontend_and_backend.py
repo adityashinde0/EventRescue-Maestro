@@ -1,9 +1,11 @@
 """
 Comprehensive Frontend and Backend Verification Script for EventRescue Maestro
 """
+from pathlib import Path
 import re
-import sys
 import subprocess
+import sys
+import tempfile
 
 def audit_frontend():
     print("=" * 60)
@@ -30,7 +32,7 @@ def audit_frontend():
 
     # Filter out dynamically created IDs
     dynamic_prefixes = ('step-row-', 'sig-title-', 'sig-text-', 'sig-sev-')
-    static_js_ids = {i for i in js_ids if not any(i.startswith(p) for p in dynamic_prefixes) and i not in ('app-toast', 'cmd-toast')}
+    static_js_ids = {i for i in js_ids if not any(i.startswith(p) for p in dynamic_prefixes) and i != 'app-toast'}
 
     missing_in_html = static_js_ids - html_ids
     if missing_in_html:
@@ -71,31 +73,46 @@ def audit_backend():
     print("=" * 60)
     print("2. BACKEND & INTEGRATION TEST VERIFICATION")
     print("=" * 60)
-    
+    py_cmd = Path(sys.executable).name
+
     # 1. Unittest discovery
-    print("Running: python -m unittest discover tests ...")
+    print(f"Running: {py_cmd} -m unittest discover tests ...")
     res1 = subprocess.run([sys.executable, "-m", "unittest", "discover", "tests"], capture_output=True, text=True)
-    print(res1.stderr)
+    if res1.stdout:
+        print(res1.stdout)
+    if res1.stderr:
+        print(res1.stderr)
     if res1.returncode != 0:
         print("  [FAIL] Unit tests failed!")
         return False
     print("  [OK] All unit tests passed.")
 
     # 2. Schema contracts
-    print("\nRunning: python scripts/verify_phase1_contracts.py ...")
+    print(f"\nRunning: {py_cmd} scripts/verify_phase1_contracts.py ...")
     res2 = subprocess.run([sys.executable, "scripts/verify_phase1_contracts.py"], capture_output=True, text=True)
-    if "ALL PHASE 1 CONTRACTS AND DATA INTEGRITY CHECKS PASSED SUCCESSFULLY!" not in res2.stdout:
+    if "ALL PHASE 1 CONTRACTS AND DATA INTEGRITY CHECKS PASSED SUCCESSFULLY!" not in res2.stdout or res2.returncode != 0:
         print("  [FAIL] Contracts verification failed!")
         print(res2.stdout)
+        if res2.stderr:
+            print(res2.stderr)
         return False
-    print("  [OK] 54/54 schema and fixture contracts passed.")
+    results_match = re.search(r"RESULTS:\s*(\d+/\d+)\s*checks passed\.", res2.stdout)
+    checks_summary = results_match.group(1) if results_match else "all"
+    print(f"  [OK] {checks_summary} schema and fixture contracts passed.")
 
-    # 3. Scenario runner
-    print("\nRunning: python scripts/run_event_rescue.py --all ...")
-    res3 = subprocess.run([sys.executable, "scripts/run_event_rescue.py", "--all"], capture_output=True, text=True)
+    # 3. Scenario runner (write post-mortem artifacts to temp dir to keep repo clean)
+    print(f"\nRunning: {py_cmd} scripts/run_event_rescue.py --all ...")
+    with tempfile.TemporaryDirectory() as tmp_reports_dir:
+        res3 = subprocess.run(
+            [sys.executable, "scripts/run_event_rescue.py", "--all", "--reports-dir", tmp_reports_dir],
+            capture_output=True,
+            text=True,
+        )
     if "EVALUATION MATRIX SUMMARY RESULTS" not in res3.stdout or "❌ FAILED" in res3.stdout or res3.returncode != 0:
         print("  [FAIL] Scenario evaluation matrix reported failures!")
         print(res3.stdout)
+        if res3.stderr:
+            print(res3.stderr)
         return False
     print("  [OK] All evaluation scenarios (E-01 through E-12) passed.")
     print("  BACKEND VERIFICATION PASSED!\n")

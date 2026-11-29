@@ -35,7 +35,7 @@
     },
     "actor_type": {
       "type": "string",
-      "enum": ["SYSTEM", "AGENT", "HUMAN", "ADAPTER"]
+      "enum": ["SYSTEM", "AGENT", "HUMAN", "ADAPTER", "SAGA_COORDINATOR"]
     },
     "actor_id": {
       "type": "string",
@@ -55,11 +55,17 @@
         "FEASIBILITY_CHECK_FAILED",
         "APPROVAL_REQUESTED",
         "APPROVAL_DECIDED",
+        "INFORMATION_REQUESTED",
+        "CASE_REJECTED",
+        "RESOURCE_LOCK_REJECTED",
+        "DAG_DEPENDENCY_VIOLATION",
         "ACTION_DISPATCHED",
         "ACTION_RETRYING",
         "ACTION_COMPLETED",
         "ACTION_FAILED",
+        "ACTION_COMPENSATED",
         "CASE_RESOLVED",
+        "CASE_PARTIALLY_RESOLVED",
         "CASE_ESCALATED"
       ]
     },

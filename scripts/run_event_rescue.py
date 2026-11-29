@@ -8,6 +8,7 @@ import argparse
 import json
 from pathlib import Path
 import sys
+from typing import Optional
 
 # Add project root to sys.path
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -18,7 +19,12 @@ from src.case_manager import CaseManager
 from src.escalation import EscalationReason
 
 
-def run_scenario(scenario_id: str, auto_approve: bool = True, verbose: bool = True) -> bool:
+def run_scenario(
+    scenario_id: str,
+    auto_approve: bool = True,
+    verbose: bool = True,
+    reports_dir: Optional[Path] = None,
+) -> bool:
     print("\n" + "=" * 78)
     print(f"🎬 EXECUTING EVENTRESCUE MAESTRO SCENARIO: {scenario_id}")
     print("=" * 78)
@@ -232,7 +238,7 @@ def run_scenario(scenario_id: str, auto_approve: bool = True, verbose: bool = Tr
             print(f"🛡️ Approval Gate correctly blocked tampered payload: {err}")
             # Now perform formal edit and resubmit
             manager.edit_and_resubmit_plan(case, tampered_plan)
-            print(f"   Bumpted to plan version {case.plan_version}; prior approval invalidated.")
+            print(f"   Bumped to plan version {case.plan_version}; prior approval invalidated.")
             print("✅ Scenario E-09 verification successful!")
             return True
         else:
@@ -277,7 +283,7 @@ def run_scenario(scenario_id: str, auto_approve: bool = True, verbose: bool = Tr
         print(f"     {status_icon} Action `{r['action_id']}` [{r['mock_adapter_name']}]: {r['status']} (Attempts: {r['attempt_number']})")
 
     # Step 13: Summary and Export
-    report_file = manager.export_post_mortem_artifact(case)
+    report_file = manager.export_post_mortem_artifact(case, target_dir=reports_dir)
     print(f"\n📄 [Step 13] Post-Mortem Incident Report Generated:")
     print(f"   Saved to: {report_file}")
 
@@ -313,6 +319,12 @@ def main():
         help="Scenario ID to run (e.g. E-01, E-02, E-03, E-04, E-05, E-06, E-07, E-08, E-09, E-10, E-11, E-12)",
     )
     parser.add_argument("--all", "-a", action="store_true", help="Run all evaluation scenarios in sequence")
+    parser.add_argument(
+        "--reports-dir",
+        type=Path,
+        default=None,
+        help="Optional directory for generated post-mortem markdown artifacts (defaults to reports/)",
+    )
     args = parser.parse_args()
 
     if args.all:
@@ -322,7 +334,7 @@ def main():
         ]
         results = {}
         for sc in test_scenarios:
-            passed = run_scenario(sc, verbose=False)
+            passed = run_scenario(sc, verbose=False, reports_dir=args.reports_dir)
             results[sc] = passed
 
         print("\n" + "=" * 78)
@@ -335,7 +347,7 @@ def main():
         if not all(results.values()):
             sys.exit(1)
     else:
-        passed = run_scenario(args.scenario, verbose=True)
+        passed = run_scenario(args.scenario, verbose=True, reports_dir=args.reports_dir)
         if not passed:
             sys.exit(1)
 
