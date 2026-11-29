@@ -75,3 +75,6 @@ yarn-error.log*
 # Evaluation and Test Artifacts
 reports/POST_MORTEM_CASE-*.md
 
+# Archive files
+*.zip
+
